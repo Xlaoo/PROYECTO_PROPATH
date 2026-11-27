@@ -153,7 +153,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 </head>
 <body>
 <div class="admin-layout">
@@ -1219,6 +1221,10 @@
                     <div class="col-sm-6"><div class="detail-label">Modalidad</div><div class="detail-value" id="estEntModalidad">—</div></div>
                     <div class="col-sm-6"><div class="detail-label">Estado</div><span id="estEntEstado" class="badge-status badge-activo">—</span></div>
                     <div class="col-12"><div class="detail-label" id="estEntLugarLabel">Lugar o Enlace</div><div class="detail-value" id="estEntLugar">—</div></div>
+                    <div class="col-12 d-none" id="boxMapaEstudiante">
+                        <div id="mapaEntrevistaEstudiante" style="height: 220px; border-radius: 8px; border: 1px solid #cbd5e1;" class="mb-2"></div>
+                        <div id="btnAbrirGoogleMapsEst" class="text-end"></div>
+                    </div>
                     <div class="col-12"><div class="detail-label">Observaciones de la Empresa</div><div class="small p-2 border rounded bg-light text-secondary" id="estEntObservaciones">—</div></div>
                 </div>
             </div>
@@ -1857,6 +1863,21 @@ async function verDetallePostulacionEstudiante(btn) {
     }
 }
 
+let mapaEstudianteDetalle = null;
+let marcadorEstudianteDetalle = null;
+
+function parsearLugarYGeo(lugarRaw) {
+    if (!lugarRaw) return { texto: "", lat: null, lng: null };
+    const match = lugarRaw.match(/\[GEO:([-\d.]+),([-\d.]+)\]/);
+    if (match) {
+        const lat = parseFloat(match[1]);
+        const lng = parseFloat(match[2]);
+        const texto = lugarRaw.replace(/\[GEO:[-\d.]+,[-\d.]+\]/, "").trim();
+        return { texto: texto || "Ubicación seleccionada en mapa", lat: lat, lng: lng };
+    }
+    return { texto: lugarRaw, lat: null, lng: null };
+}
+
 function verDetalleEntrevistaEstudiante(btn) {
     const d = btn.dataset;
     document.getElementById('estEntEmpresa').textContent = d.empresa || '—';
@@ -1872,9 +1893,13 @@ function verDetalleEntrevistaEstudiante(btn) {
 
     const lugarEl = document.getElementById('estEntLugar');
     const lugarLabel = document.getElementById('estEntLugarLabel');
+    const boxMapa = document.getElementById('boxMapaEstudiante');
+    const btnGmaps = document.getElementById('btnAbrirGoogleMapsEst');
     const lugarVal = (d.lugar || '').trim();
+
     if (d.modalidad === 'VIRTUAL') {
-        lugarLabel.textContent = 'Enlace de Reunión';
+        lugarLabel.textContent = 'Enlace de Reunión Virtual';
+        if (boxMapa) boxMapa.classList.add('d-none');
         if (lugarVal.startsWith('http://') || lugarVal.startsWith('https://')) {
             lugarEl.replaceChildren();
             const link = document.createElement('a');
@@ -1888,8 +1913,38 @@ function verDetalleEntrevistaEstudiante(btn) {
             lugarEl.textContent = lugarVal || 'Enlace no registrado';
         }
     } else {
-        lugarLabel.textContent = 'Dirección o Sede';
-        lugarEl.textContent = lugarVal || 'Dirección no registrada';
+        lugarLabel.textContent = 'Dirección o Sede Presencial';
+        const geoInfo = parsearLugarYGeo(lugarVal);
+        lugarEl.textContent = geoInfo.texto || 'Dirección no registrada';
+
+        if (geoInfo.lat !== null && geoInfo.lng !== null) {
+            if (boxMapa) boxMapa.classList.remove('d-none');
+            const gmapsUrl = "https://www.google.com/maps/search/?api=1&query=" + geoInfo.lat + "," + geoInfo.lng;
+            if (btnGmaps) {
+                btnGmaps.innerHTML = '<a href="' + gmapsUrl + '" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success rounded-pill"><i class="bi bi-geo-alt-fill me-1"></i>Abrir en Google Maps</a>';
+            }
+
+            setTimeout(() => {
+                if (!mapaEstudianteDetalle) {
+                    mapaEstudianteDetalle = L.map('mapaEntrevistaEstudiante').setView([geoInfo.lat, geoInfo.lng], 16);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '© OpenStreetMap'
+                    }).addTo(mapaEstudianteDetalle);
+                    marcadorEstudianteDetalle = L.marker([geoInfo.lat, geoInfo.lng]).addTo(mapaEstudianteDetalle);
+                } else {
+                    mapaEstudianteDetalle.invalidateSize();
+                    mapaEstudianteDetalle.setView([geoInfo.lat, geoInfo.lng], 16);
+                    marcadorEstudianteDetalle.setLatLng([geoInfo.lat, geoInfo.lng]);
+                }
+            }, 300);
+        } else {
+            if (boxMapa) boxMapa.classList.add('d-none');
+            if (lugarVal) {
+                const gmapsQueryUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(lugarVal);
+                lugarEl.innerHTML = lugarVal + ' <a href="' + gmapsQueryUrl + '" target="_blank" rel="noopener noreferrer" class="badge bg-light text-primary border text-decoration-none ms-2"><i class="bi bi-geo-alt me-1"></i>Buscar en Google Maps</a>';
+            }
+        }
     }
     document.getElementById('estEntObservaciones').textContent = d.observaciones || 'Sin observaciones.';
     window.bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDetalleEntrevistaEstudiante')).show();

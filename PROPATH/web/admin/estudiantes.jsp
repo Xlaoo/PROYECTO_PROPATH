@@ -66,10 +66,6 @@
                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold">
                                 <i class="bi bi-people-fill me-1"></i> <%= (listaEstudiantes != null ? listaEstudiantes.size() : 0) %> Estudiantes registrados
                             </span>
-                            <button type="button" class="btn btn-success rounded-pill px-3 py-2 fw-semibold shadow-sm"
-                                    onclick="abrirModalNuevoEstudiante()">
-                                <i class="bi bi-person-plus-fill me-1"></i> Nuevo Estudiante
-                            </button>
                         </div>
                     </div>
 

@@ -55,10 +55,6 @@
                             <span class="badge bg-teal-subtle border px-3 py-2 rounded-pill fw-semibold" style="background-color: #ccfbf1; color: #0f766e; border-color: #99f6e4 !important;">
                                 <i class="bi bi-briefcase-fill me-1"></i> <%= (listaOfertas != null ? listaOfertas.size() : 0) %> Ofertas en plataforma
                             </span>
-                            <button type="button" class="btn btn-success rounded-pill px-3 py-2 fw-semibold shadow-sm"
-                                    onclick="abrirModalNuevaOfertaAdmin()">
-                                <i class="bi bi-plus-circle me-1"></i> Nueva Oferta
-                            </button>
                         </div>
                     </div>
 

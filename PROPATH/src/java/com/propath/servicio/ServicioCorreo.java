@@ -16,13 +16,16 @@ import javax.net.ssl.SSLSocketFactory;
 /**
  * Servicio SMTP optimizado para ProPath.
  * Cumple con:
- * - Credenciales locales en mail.properties y sobreescritura segura con variables de entorno.
- * - Distinción estricta entre correo remitente de ProPath y destinatarios de usuarios.
+ * - Credenciales locales en mail.properties y sobreescritura segura con
+ * variables de entorno.
+ * - Distinción estricta entre correo remitente de ProPath y destinatarios de
+ * usuarios.
  * - Conexiones seguras con STARTTLS (puerto 587) o SSL directo (puerto 465).
  * - Timeouts de conexión (10s) y lectura (15s).
  * - Protección total de contraseñas: nunca se imprimen ni registran.
  * - Gestión rigurosa de errores sin falsos positivos de entrega.
- * - Plantillas HTML profesionales con la identidad visual ProPath y alternativa en texto plano.
+ * - Plantillas HTML profesionales con la identidad visual ProPath y alternativa
+ * en texto plano.
  */
 public final class ServicioCorreo {
 
@@ -47,7 +50,8 @@ public final class ServicioCorreo {
 
     public static synchronized void cargarConfiguracion() {
         Properties props = new Properties();
-        try (InputStream is = ServicioCorreo.class.getClassLoader().getResourceAsStream("com/propath/servicio/mail.properties")) {
+        try (InputStream is = ServicioCorreo.class.getClassLoader()
+                .getResourceAsStream("com/propath/servicio/mail.properties")) {
             if (is != null) {
                 props.load(is);
                 if (props.getProperty("mail.smtp.host") != null) {
@@ -118,11 +122,25 @@ public final class ServicioCorreo {
                 && password != null && !password.isBlank();
     }
 
-    public static String getHost() { return host; }
-    public static int getPort() { return port; }
-    public static String getUser() { return user; }
-    public static String getFrom() { return from; }
-    public static String getAppUrl() { return appUrl; }
+    public static String getHost() {
+        return host;
+    }
+
+    public static int getPort() {
+        return port;
+    }
+
+    public static String getUser() {
+        return user;
+    }
+
+    public static String getFrom() {
+        return from;
+    }
+
+    public static String getAppUrl() {
+        return appUrl;
+    }
 
     public static void setAppUrl(String url) {
         if (url != null && !url.isBlank()) {
@@ -133,8 +151,10 @@ public final class ServicioCorreo {
     // =========================================================================
     // 1. PLANTILLA: Verificación de correo en el registro
     // =========================================================================
-    public static void enviarCodigoRegistro(String destinatario, String nombre, String codigo, String urlDestino) throws Exception {
-        String saludo = (nombre != null && !nombre.isBlank()) ? "Hola " + escaparHtml(nombre.trim()) : "Estimado(a) postulante";
+    public static void enviarCodigoRegistro(String destinatario, String nombre, String codigo, String urlDestino)
+            throws Exception {
+        String saludo = (nombre != null && !nombre.isBlank()) ? "Hola " + escaparHtml(nombre.trim())
+                : "Estimado(a) postulante";
         String enlace = (urlDestino != null && !urlDestino.isBlank()) ? urlDestino : appUrl + "/login.jsp";
         String asunto = "Código de verificación de tu correo - ProPath";
 
@@ -158,8 +178,7 @@ public final class ServicioCorreo {
                 enlace,
                 "Al hacer clic en el botón se abrirá la página de ProPath con el modal para ingresar tu código. Por tu seguridad, el enlace no autentica automáticamente.",
                 "Si no intentaste crear una cuenta en ProPath, ignora este mensaje con total seguridad. Tu correo no será registrado.",
-                "1 minuto (60 segundos)"
-        );
+                "1 minuto (60 segundos)");
 
         enviarCorreoMultipart(destinatario, asunto, textoPlano, cuerpoHtml);
     }
@@ -167,7 +186,8 @@ public final class ServicioCorreo {
     // =========================================================================
     // 2. PLANTILLA: Verificación de inicio de sesión (2FA)
     // =========================================================================
-    public static void enviarCodigoLogin(String destinatario, String nombre, String codigo, String urlDestino) throws Exception {
+    public static void enviarCodigoLogin(String destinatario, String nombre, String codigo, String urlDestino)
+            throws Exception {
         String saludo = (nombre != null && !nombre.isBlank()) ? "Hola " + escaparHtml(nombre.trim()) : "Hola";
         String enlace = (urlDestino != null && !urlDestino.isBlank()) ? urlDestino : appUrl + "/login.jsp";
         String asunto = "Código de seguridad de acceso (2FA) - ProPath";
@@ -191,8 +211,7 @@ public final class ServicioCorreo {
                 "Verificar Acceso",
                 enlace,
                 "El botón te redirigirá a la pantalla de verificación de ProPath. El acceso solo se concederá tras validar el código en el servidor.",
-                "Si tú no has intentado acceder a tu cuenta en este momento, alguien podría tener tu contraseña. Te sugerimos ingresar a ProPath y cambiarla de inmediato."
-        );
+                "Si tú no has intentado acceder a tu cuenta en este momento, alguien podría tener tu contraseña. Te sugerimos ingresar a ProPath y cambiarla de inmediato.");
 
         enviarCorreoMultipart(destinatario, asunto, textoPlano, cuerpoHtml);
     }
@@ -204,9 +223,12 @@ public final class ServicioCorreo {
         enviarCodigoRecuperacion(destinatario, null, codigo, appUrl + "/recuperar-contrasena.jsp");
     }
 
-    public static void enviarCodigoRecuperacion(String destinatario, String nombre, String codigo, String urlDestino) throws Exception {
-        String saludo = (nombre != null && !nombre.isBlank()) ? "Hola " + escaparHtml(nombre.trim()) : "Estimado(a) usuario(a)";
-        String enlace = (urlDestino != null && !urlDestino.isBlank()) ? urlDestino : appUrl + "/recuperar-contrasena.jsp";
+    public static void enviarCodigoRecuperacion(String destinatario, String nombre, String codigo, String urlDestino)
+            throws Exception {
+        String saludo = (nombre != null && !nombre.isBlank()) ? "Hola " + escaparHtml(nombre.trim())
+                : "Estimado(a) usuario(a)";
+        String enlace = (urlDestino != null && !urlDestino.isBlank()) ? urlDestino
+                : appUrl + "/recuperar-contrasena.jsp";
         String asunto = "Código para restablecer tu contraseña - ProPath";
 
         String textoPlano = "ProPath - Portal de Prácticas y Empleo\n\n"
@@ -228,8 +250,7 @@ public final class ServicioCorreo {
                 "Continuar Recuperación",
                 enlace,
                 "El enlace te llevará al formulario de recuperación de ProPath. Por seguridad, la nueva contraseña solo podrá definirse tras verificar el código.",
-                "Si no solicitaste este cambio, no te preocupes: tu cuenta sigue protegida y tu contraseña actual no ha sido modificada."
-        );
+                "Si no solicitaste este cambio, no te preocupes: tu cuenta sigue protegida y tu contraseña actual no ha sido modificada.");
 
         enviarCorreoMultipart(destinatario, asunto, textoPlano, cuerpoHtml);
     }
@@ -238,7 +259,8 @@ public final class ServicioCorreo {
     // 3.1. PLANTILLA: Verificación de cambio de correo electrónico (1 minuto)
     // =========================================================================
     public static void enviarCodigoCambioCorreo(String destinatario, String nombre, String codigo) throws Exception {
-        String saludo = (nombre != null && !nombre.isBlank()) ? "Hola " + escaparHtml(nombre.trim()) : "Estimado(a) usuario(a)";
+        String saludo = (nombre != null && !nombre.isBlank()) ? "Hola " + escaparHtml(nombre.trim())
+                : "Estimado(a) usuario(a)";
         String asunto = "Código de verificación para cambio de correo - ProPath";
 
         String textoPlano = "ProPath - Portal de Prácticas y Empleo\n\n"
@@ -259,8 +281,7 @@ public final class ServicioCorreo {
                 null,
                 null,
                 "Por estrictas medidas de seguridad, este código tiene una vigencia de exactamente 1 minuto (60 segundos).",
-                "Si no solicitaste modificar tu correo, puedes ignorar este mensaje. Tu correo anterior permanecerá sin cambios."
-        );
+                "Si no solicitaste modificar tu correo, puedes ignorar este mensaje. Tu correo anterior permanecerá sin cambios.");
 
         enviarCorreoMultipart(destinatario, asunto, textoPlano, cuerpoHtml);
     }
@@ -269,7 +290,8 @@ public final class ServicioCorreo {
     // 4. PLANTILLA: Confirmación de cambio de contraseña
     // =========================================================================
     public static void enviarConfirmacionCambioPassword(String destinatario, String nombre) throws Exception {
-        String saludo = (nombre != null && !nombre.isBlank()) ? "Hola " + escaparHtml(nombre.trim()) : "Estimado(a) usuario(a)";
+        String saludo = (nombre != null && !nombre.isBlank()) ? "Hola " + escaparHtml(nombre.trim())
+                : "Estimado(a) usuario(a)";
         String asunto = "Aviso de seguridad: Tu contraseña ha sido cambiada - ProPath";
 
         String textoPlano = "ProPath - Portal de Prácticas y Empleo\n\n"
@@ -296,9 +318,12 @@ public final class ServicioCorreo {
                 + "    <p style='font-size:14px;line-height:1.6;margin:0 0 15px;color:#334155;'>Te confirmamos que la contraseña de acceso a tu cuenta ProPath ha sido actualizada correctamente.</p>"
                 + "    <p style='font-size:13px;line-height:1.6;margin:0 0 20px;color:#64748B;'>Por estrictas políticas de seguridad, ProPath nunca incluirá tu contraseña en mensajes de correo electrónico.</p>"
                 + "    <div style='background:#FFFBEB;border:1px solid #FDE68A;border-radius:6px;padding:14px;margin:20px 0;'>"
-                + "      <p style='margin:0;font-size:13px;color:#92400E;line-height:1.5;'><strong>¿No realizaste este cambio?</strong> Si sospechas que alguien más cambió tu contraseña, ingresa de inmediato a <a href='" + appUrl + "/recuperar-contrasena.jsp' style='color:#2563EB;font-weight:bold;'>Recuperar Contraseña</a> o contacta a soporte.</p>"
+                + "      <p style='margin:0;font-size:13px;color:#92400E;line-height:1.5;'><strong>¿No realizaste este cambio?</strong> Si sospechas que alguien más cambió tu contraseña, ingresa de inmediato a <a href='"
+                + appUrl
+                + "/recuperar-contrasena.jsp' style='color:#2563EB;font-weight:bold;'>Recuperar Contraseña</a> o contacta a soporte.</p>"
                 + "    </div>"
-                + "    <p style='text-align:center;margin:25px 0 10px;'><a href='" + appUrl + "/login.jsp' style='display:inline-block;background:#2563EB;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 24px;border-radius:6px;'>Iniciar Sesión en ProPath</a></p>"
+                + "    <p style='text-align:center;margin:25px 0 10px;'><a href='" + appUrl
+                + "/login.jsp' style='display:inline-block;background:#2563EB;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 24px;border-radius:6px;'>Iniciar Sesión en ProPath</a></p>"
                 + "  </td></tr>"
                 + "  <tr><td style='background:#F8FAFC;padding:18px 30px;text-align:center;border-top:1px solid #EEF2F6;font-size:12px;color:#94A3B8;'>"
                 + "    <p style='margin:0 0 4px;'>Este es un mensaje automático de seguridad generado por el sistema.</p>"
@@ -342,9 +367,12 @@ public final class ServicioCorreo {
                 + "      <strong style='color:#16A34A;font-size:15px;'>¡Cuenta Creada y Verificada con Éxito!</strong>"
                 + "    </div>"
                 + "    <p style='font-size:15px;line-height:1.6;margin:0 0 15px;'>" + saludo + ",</p>"
-                + "    <p style='font-size:14px;line-height:1.6;margin:0 0 15px;color:#334155;'>Tu registro como <strong>" + escaparHtml(rolSeguro) + "</strong> en ProPath ha culminado satisfactoriamente. Tu correo electrónico ha quedado certificado como canal oficial de notificaciones.</p>"
+                + "    <p style='font-size:14px;line-height:1.6;margin:0 0 15px;color:#334155;'>Tu registro como <strong>"
+                + escaparHtml(rolSeguro)
+                + "</strong> en ProPath ha culminado satisfactoriamente. Tu correo electrónico ha quedado certificado como canal oficial de notificaciones.</p>"
                 + "    <p style='font-size:14px;line-height:1.6;margin:0 0 25px;color:#334155;'>Ahora puedes acceder a la plataforma para postular a ofertas de prácticas preprofesionales, gestionar documentos y conectar con oportunidades laborales.</p>"
-                + "    <p style='text-align:center;margin:30px 0 15px;'><a href='" + appUrl + "/login.jsp' style='display:inline-block;background:#2563EB;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:15px;padding:14px 28px;border-radius:6px;box-shadow:0 2px 6px rgba(37,99,235,0.3);'>Iniciar Sesión Ahora</a></p>"
+                + "    <p style='text-align:center;margin:30px 0 15px;'><a href='" + appUrl
+                + "/login.jsp' style='display:inline-block;background:#2563EB;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:15px;padding:14px 28px;border-radius:6px;box-shadow:0 2px 6px rgba(37,99,235,0.3);'>Iniciar Sesión Ahora</a></p>"
                 + "  </td></tr>"
                 + "  <tr><td style='background:#F8FAFC;padding:18px 30px;text-align:center;border-top:1px solid #EEF2F6;font-size:12px;color:#94A3B8;'>"
                 + "    <p style='margin:0;'>&copy; 2026 ProPath. Todos los derechos reservados.</p>"
@@ -358,14 +386,15 @@ public final class ServicioCorreo {
     // CONSTRUCTOR BASE DE PLANTILLA CON IDENTIDAD PROPATH
     // =========================================================================
     private static String construirPlantillaHtml(String tituloHeader, String saludo, String introduccion,
-                                                String codigo, String textoBoton, String enlaceBoton,
-                                                String aclaracionEnlace, String avisoSeguridad) {
-        return construirPlantillaHtml(tituloHeader, saludo, introduccion, codigo, textoBoton, enlaceBoton, aclaracionEnlace, avisoSeguridad, "10 minutos");
+            String codigo, String textoBoton, String enlaceBoton,
+            String aclaracionEnlace, String avisoSeguridad) {
+        return construirPlantillaHtml(tituloHeader, saludo, introduccion, codigo, textoBoton, enlaceBoton,
+                aclaracionEnlace, avisoSeguridad, "10 minutos");
     }
 
     private static String construirPlantillaHtml(String tituloHeader, String saludo, String introduccion,
-                                                String codigo, String textoBoton, String enlaceBoton,
-                                                String aclaracionEnlace, String avisoSeguridad, String vigenciaTexto) {
+            String codigo, String textoBoton, String enlaceBoton,
+            String aclaracionEnlace, String avisoSeguridad, String vigenciaTexto) {
         String vigencia = (vigenciaTexto != null && !vigenciaTexto.isBlank()) ? vigenciaTexto : "10 minutos";
         return "<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'></head>"
                 + "<body style='margin:0;padding:20px;background-color:#F5F7FB;font-family:Arial,Helvetica,sans-serif;color:#17243B;'>"
@@ -377,27 +406,26 @@ public final class ServicioCorreo {
                 + "  </td></tr>"
                 + "  <!-- Contenido -->"
                 + "  <tr><td style='padding:30px;'>"
-                + "    <h2 style='margin:0 0 15px;color:#102448;font-size:18px;font-weight:bold;border-bottom:1px solid #EEF2F6;padding-bottom:10px;'>" + escaparHtml(tituloHeader) + "</h2>"
+                + "    <h2 style='margin:0 0 15px;color:#102448;font-size:18px;font-weight:bold;border-bottom:1px solid #EEF2F6;padding-bottom:10px;'>"
+                + escaparHtml(tituloHeader) + "</h2>"
                 + "    <p style='font-size:15px;line-height:1.6;margin:0 0 12px;color:#17243B;'>" + saludo + ",</p>"
-                + "    <p style='font-size:14px;line-height:1.6;margin:0 0 20px;color:#475569;'>" + escaparHtml(introduccion) + "</p>"
+                + "    <p style='font-size:14px;line-height:1.6;margin:0 0 20px;color:#475569;'>"
+                + escaparHtml(introduccion) + "</p>"
                 + "    <!-- Código de 6 caracteres destacado -->"
                 + "    <div style='text-align:center;margin:25px 0;'>"
                 + "      <div style='display:inline-block;background:#F8FAFC;border:2px dashed #2563EB;border-radius:10px;padding:16px 32px;box-shadow:0 2px 8px rgba(37,99,235,0.08);'>"
                 + "        <span style='display:block;font-size:12px;color:#64748B;font-weight:600;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;'>Código de Seguridad (6 caracteres)</span>"
                 + "        <span style='font-family:\"Courier New\",Courier,monospace;font-size:32px;font-weight:bold;color:#2563EB;letter-spacing:8px;'>"
-                +            escaparHtml(codigo)
+                + escaparHtml(codigo)
                 + "        </span>"
                 + "      </div>"
                 + "    </div>"
-                + "    <p style='text-align:center;color:#64748B;font-size:13px;margin:0 0 25px;'>⏰ Este código es de un solo uso y vencerá en <strong>" + escaparHtml(vigencia) + "</strong> (máximo 5 intentos).</p>"
-                + "    <!-- Botón hacia la aplicación -->"
-                + "    <div style='text-align:center;margin:25px 0 15px;'>"
-                + "      <a href='" + escaparHtml(enlaceBoton) + "' style='display:inline-block;background:#2563EB;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 28px;border-radius:6px;box-shadow:0 2px 6px rgba(37,99,235,0.3);'>" + escaparHtml(textoBoton) + "</a>"
-                + "    </div>"
-                + "    <p style='font-size:12px;color:#94A3B8;text-align:center;margin:0 0 25px;line-height:1.4;'>" + escaparHtml(aclaracionEnlace) + "</p>"
+                + "    <p style='text-align:center;color:#64748B;font-size:13px;margin:0 0 25px;'>⏰ Este código es de un solo uso y vencerá en <strong>"
+                + escaparHtml(vigencia) + "</strong> (máximo 5 intentos).</p>"
                 + "    <!-- Aviso de seguridad -->"
                 + "    <div style='background:#F8FAFC;border-radius:6px;padding:12px 16px;border-left:3px solid #CBD5E1;'>"
-                + "      <p style='margin:0;font-size:12px;color:#64748B;line-height:1.5;'>" + escaparHtml(avisoSeguridad) + "</p>"
+                + "      <p style='margin:0;font-size:12px;color:#64748B;line-height:1.5;'>"
+                + escaparHtml(avisoSeguridad) + "</p>"
                 + "    </div>"
                 + "  </td></tr>"
                 + "  <!-- Pie de página -->"
@@ -409,7 +437,8 @@ public final class ServicioCorreo {
     }
 
     private static String escaparHtml(String texto) {
-        if (texto == null) return "";
+        if (texto == null)
+            return "";
         return texto.replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
@@ -422,11 +451,14 @@ public final class ServicioCorreo {
     }
 
     /**
-     * Envía un correo electrónico seguro mediante protocolo SMTP con soporte Multipart (Texto plano + HTML).
+     * Envía un correo electrónico seguro mediante protocolo SMTP con soporte
+     * Multipart (Texto plano + HTML).
      */
-    public static void enviarCorreoMultipart(String destinatario, String asunto, String textoPlano, String cuerpoHtml) throws Exception {
+    public static void enviarCorreoMultipart(String destinatario, String asunto, String textoPlano, String cuerpoHtml)
+            throws Exception {
         if (!isConfigurado()) {
-            throw new IllegalStateException("Servicio SMTP no configurado. Revisa mail.properties o define SMTP_HOST, SMTP_USER, SMTP_PASSWORD y SMTP_FROM.");
+            throw new IllegalStateException(
+                    "Servicio SMTP no configurado. Revisa mail.properties o define SMTP_HOST, SMTP_USER, SMTP_PASSWORD y SMTP_FROM.");
         }
 
         if (destinatario == null || destinatario.isBlank()) {
@@ -474,9 +506,10 @@ public final class ServicioCorreo {
 
                 socket = sslSocket;
                 socket.setTcpNoDelay(true);
-            socket.setSoTimeout(TIMEOUT_LECTURA_MS);
+                socket.setSoTimeout(TIMEOUT_LECTURA_MS);
                 reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-                writer = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
+                writer = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8),
+                        true);
 
                 writer.println("EHLO localhost");
                 esperarRespuesta(reader, 250);
@@ -508,7 +541,8 @@ public final class ServicioCorreo {
 
             writer.println("From: ProPath <" + from + ">");
             writer.println("To: <" + destinatario.trim() + ">");
-            writer.println("Subject: =?UTF-8?B?" + Base64.getEncoder().encodeToString(asunto.getBytes(StandardCharsets.UTF_8)) + "?=");
+            writer.println("Subject: =?UTF-8?B?"
+                    + Base64.getEncoder().encodeToString(asunto.getBytes(StandardCharsets.UTF_8)) + "?=");
             writer.println("MIME-Version: 1.0");
             writer.println("Content-Type: multipart/alternative; boundary=\"" + boundary + "\"");
             writer.println();
@@ -542,13 +576,22 @@ public final class ServicioCorreo {
             }
         } finally {
             if (writer != null) {
-                try { writer.close(); } catch (Exception ignored) {}
+                try {
+                    writer.close();
+                } catch (Exception ignored) {
+                }
             }
             if (reader != null) {
-                try { reader.close(); } catch (Exception ignored) {}
+                try {
+                    reader.close();
+                } catch (Exception ignored) {
+                }
             }
             if (socket != null) {
-                try { socket.close(); } catch (Exception ignored) {}
+                try {
+                    socket.close();
+                } catch (Exception ignored) {
+                }
             }
         }
     }
@@ -572,7 +615,8 @@ public final class ServicioCorreo {
         }
 
         if (codigoRespuesta != codigoEsperado) {
-            throw new IllegalStateException("Error SMTP. Esperado: " + codigoEsperado + ", Recibido: " + codigoRespuesta + " (" + detalle.toString().trim() + ")");
+            throw new IllegalStateException("Error SMTP. Esperado: " + codigoEsperado + ", Recibido: " + codigoRespuesta
+                    + " (" + detalle.toString().trim() + ")");
         }
     }
 }

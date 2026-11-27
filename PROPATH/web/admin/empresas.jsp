@@ -79,11 +79,6 @@
                                                 <i class="bi bi-building-fill me-1"></i>
                                                 <%= (listaEmpresas != null ? listaEmpresas.size() : 0) %> Empresas registradas
                                             </span>
-                                            <button type="button"
-                                                class="btn btn-success rounded-pill px-3 py-2 fw-semibold shadow-sm"
-                                                data-bs-toggle="modal" data-bs-target="#modalNuevaEmpresa">
-                                                <i class="bi bi-plus-circle me-1"></i> Nueva Empresa
-                                            </button>
                                         </div>
                                     </div>
 

@@ -151,7 +151,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 </head>
 <body>
 <div class="admin-layout">
@@ -1351,10 +1353,27 @@
                                 <option value="CANCELADA">Cancelada</option>
                             </select>
                         </div>
-                        <div class="col-12">
-                            <label class="form-label small fw-semibold" id="entrevistaLugarLabel">Enlace de reunión *</label>
-                            <input type="url" name="enlaceLugar" id="entrevistaLugar" class="form-control" placeholder="https://meet.google.com/..." maxlength="500" required>
+                        <div class="col-12" id="boxEnlaceVirtual">
+                            <label class="form-label small fw-semibold" id="entrevistaLugarLabel">Enlace de reunión virtual *</label>
+                            <input type="url" name="enlaceLugarVirtual" id="entrevistaLugarVirtual" class="form-control" placeholder="https://meet.google.com/..." maxlength="500">
+                            <small class="text-muted">Introduce el enlace de Google Meet, Zoom o Microsoft Teams para la entrevista.</small>
                         </div>
+                        <div class="col-12 d-none" id="boxLugarPresencial">
+                            <label class="form-label small fw-semibold">Ubicación y Sede Presencial *</label>
+                            <div class="input-group mb-2">
+                                <input type="text" id="buscadorDireccionMapa" class="form-control" placeholder="Buscar dirección, sede o referencia en el mapa...">
+                                <button type="button" class="btn btn-outline-secondary" onclick="buscarDireccionEnMapa()">
+                                    <i class="bi bi-search me-1"></i>Buscar
+                                </button>
+                            </div>
+                            <div class="mb-2">
+                                <input type="text" id="entrevistaLugarTexto" class="form-control" placeholder="Nombre del lugar o dirección física (ej: Av. Javier Prado Este 123, San Isidro)">
+                            </div>
+                            <div id="mapaEntrevistaEmpresa" style="height: 240px; border-radius: 8px; border: 1px solid #cbd5e1;" class="mb-2"></div>
+                            <small class="text-muted d-block"><i class="bi bi-info-circle me-1"></i>Puedes buscar una dirección o hacer clic directamente en el mapa para marcar el punto exacto.</small>
+                        </div>
+                        <!-- Campo hidden que se envía al backend manteniendo compatibilidad -->
+                        <input type="hidden" name="enlaceLugar" id="entrevistaLugar" value="">
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Observaciones / Indicaciones</label>
                             <textarea name="observaciones" id="entrevistaObservaciones" class="form-control" maxlength="1000" rows="3" placeholder="Indicaciones previas para el candidato o comentarios tras la entrevista..."></textarea>
@@ -1593,6 +1612,10 @@
                     <div class="col-6"><div class="p-2 border rounded bg-white"><span class="text-muted small d-block">Hora</span><strong class="text-dark small" id="detEntHora">—</strong></div></div>
                     <div class="col-12"><div class="p-2 border rounded bg-white"><span class="text-muted small d-block">Modalidad</span><strong class="text-dark small" id="detEntModalidad">—</strong></div></div>
                     <div class="col-12"><div class="p-2 border rounded bg-white"><span class="text-muted small d-block" id="detEntLugarLabel">Lugar o Enlace</span><div class="small mt-1" id="detEntLugar">—</div></div></div>
+                    <div class="col-12 d-none" id="boxMapaEmpresaDetalle">
+                        <div id="mapaEntrevistaEmpresaDetalle" style="height: 220px; border-radius: 8px; border: 1px solid #cbd5e1;" class="mb-2"></div>
+                        <div id="btnAbrirGoogleMapsEmp" class="text-end"></div>
+                    </div>
                 </div>
                 <div>
                     <span class="text-muted small d-block mb-1">Observaciones</span>
@@ -1740,9 +1763,13 @@ function verDetalleEntrevistaEmpresa(btn) {
 
     const lugarEl = document.getElementById('detEntLugar');
     const lugarLabel = document.getElementById('detEntLugarLabel');
+    const boxMapa = document.getElementById('boxMapaEmpresaDetalle');
+    const btnGmaps = document.getElementById('btnAbrirGoogleMapsEmp');
     const lugarVal = (d.lugar || '').trim();
+
     if (d.modalidad === 'VIRTUAL') {
         lugarLabel.textContent = 'Enlace de Reunión';
+        if (boxMapa) boxMapa.classList.add('d-none');
         if (lugarVal.startsWith('http://') || lugarVal.startsWith('https://')) {
             lugarEl.replaceChildren();
             const link = document.createElement('a');
@@ -1756,8 +1783,38 @@ function verDetalleEntrevistaEmpresa(btn) {
             lugarEl.textContent = lugarVal || 'Enlace no registrado';
         }
     } else {
-        lugarLabel.textContent = 'Dirección o Sede';
-        lugarEl.textContent = lugarVal || 'Dirección no registrada';
+        lugarLabel.textContent = 'Dirección o Sede Presencial';
+        const geoInfo = parsearLugarYGeo(lugarVal);
+        lugarEl.textContent = geoInfo.texto || 'Dirección no registrada';
+
+        if (geoInfo.lat !== null && geoInfo.lng !== null) {
+            if (boxMapa) boxMapa.classList.remove('d-none');
+            const gmapsUrl = "https://www.google.com/maps/search/?api=1&query=" + geoInfo.lat + "," + geoInfo.lng;
+            if (btnGmaps) {
+                btnGmaps.innerHTML = '<a href="' + gmapsUrl + '" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success rounded-pill"><i class="bi bi-geo-alt-fill me-1"></i>Abrir en Google Maps</a>';
+            }
+
+            setTimeout(() => {
+                if (!mapaEmpresaDetalle) {
+                    mapaEmpresaDetalle = L.map('mapaEntrevistaEmpresaDetalle').setView([geoInfo.lat, geoInfo.lng], 16);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '© OpenStreetMap'
+                    }).addTo(mapaEmpresaDetalle);
+                    marcadorEmpresaDetalle = L.marker([geoInfo.lat, geoInfo.lng]).addTo(mapaEmpresaDetalle);
+                } else {
+                    mapaEmpresaDetalle.invalidateSize();
+                    mapaEmpresaDetalle.setView([geoInfo.lat, geoInfo.lng], 16);
+                    marcadorEmpresaDetalle.setLatLng([geoInfo.lat, geoInfo.lng]);
+                }
+            }, 300);
+        } else {
+            if (boxMapa) boxMapa.classList.add('d-none');
+            if (lugarVal) {
+                const gmapsQueryUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(lugarVal);
+                lugarEl.innerHTML = lugarVal + ' <a href="' + gmapsQueryUrl + '" target="_blank" rel="noopener noreferrer" class="badge bg-light text-primary border text-decoration-none ms-2"><i class="bi bi-geo-alt me-1"></i>Buscar en Google Maps</a>';
+            }
+        }
     }
     document.getElementById('detEntObservaciones').textContent = d.observaciones || 'Sin observaciones.';
     window.bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDetalleEntrevistaEmpresa')).show();
@@ -1911,6 +1968,132 @@ async function abrirEvaluacion(boton) {
     }
 }
 
+let mapaEmpresaForm = null;
+let marcadorEmpresaForm = null;
+let coordsPresencialForm = { lat: -12.046374, lng: -77.042793 }; // Lima, Perú por defecto
+let mapaEmpresaDetalle = null;
+let marcadorEmpresaDetalle = null;
+
+function inicializarMapaEmpresaForm() {
+    const contenedor = document.getElementById("mapaEntrevistaEmpresa");
+    if (!contenedor) return;
+
+    if (!mapaEmpresaForm) {
+        mapaEmpresaForm = L.map('mapaEntrevistaEmpresa').setView([coordsPresencialForm.lat, coordsPresencialForm.lng], 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+        }).addTo(mapaEmpresaForm);
+
+        marcadorEmpresaForm = L.marker([coordsPresencialForm.lat, coordsPresencialForm.lng], { draggable: true }).addTo(mapaEmpresaForm);
+
+        marcadorEmpresaForm.on('dragend', function (e) {
+            const pos = e.target.getLatLng();
+            actualizarCoordenadasForm(pos.lat, pos.lng, true);
+        });
+
+        mapaEmpresaForm.on('click', function (e) {
+            marcadorEmpresaForm.setLatLng(e.latlng);
+            actualizarCoordenadasForm(e.latlng.lat, e.latlng.lng, true);
+        });
+    }
+
+    setTimeout(() => {
+        if (mapaEmpresaForm) {
+            mapaEmpresaForm.invalidateSize();
+            mapaEmpresaForm.setView([coordsPresencialForm.lat, coordsPresencialForm.lng], 15);
+            marcadorEmpresaForm.setLatLng([coordsPresencialForm.lat, coordsPresencialForm.lng]);
+        }
+    }, 300);
+}
+
+function actualizarCoordenadasForm(lat, lng, obtenerDireccion = false) {
+    coordsPresencialForm.lat = lat;
+    coordsPresencialForm.lng = lng;
+
+    if (obtenerDireccion) {
+        // Geocodificación inversa con Nominatim (OpenStreetMap)
+        fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lng + '&zoom=18&addressdetails=1', {
+            headers: { 'Accept-Language': 'es' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data && data.display_name) {
+                const nombreLugar = data.name || data.address.road || data.address.suburb || "";
+                const dirCompleta = data.display_name;
+                const textoFinal = nombreLugar ? (nombreLugar + " - " + dirCompleta) : dirCompleta;
+                document.getElementById("entrevistaLugarTexto").value = textoFinal;
+                sincronizarLugarFinal();
+            } else {
+                sincronizarLugarFinal();
+            }
+        })
+        .catch(() => sincronizarLugarFinal());
+    } else {
+        sincronizarLugarFinal();
+    }
+}
+
+function buscarDireccionEnMapa() {
+    const query = document.getElementById("buscadorDireccionMapa").value.trim();
+    if (!query) return;
+
+    fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(query) + '&limit=1', {
+        headers: { 'Accept-Language': 'es' }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data && data.length > 0) {
+            const res = data[0];
+            const lat = parseFloat(res.lat);
+            const lng = parseFloat(res.lon);
+            coordsPresencialForm.lat = lat;
+            coordsPresencialForm.lng = lng;
+
+            if (mapaEmpresaForm) {
+                mapaEmpresaForm.setView([lat, lng], 16);
+                marcadorEmpresaForm.setLatLng([lat, lng]);
+            }
+            document.getElementById("entrevistaLugarTexto").value = res.display_name;
+            sincronizarLugarFinal();
+        } else {
+            alert("No se encontró la dirección en el mapa. Puedes seleccionarla manualmente haciendo clic en el mapa.");
+        }
+    })
+    .catch(() => {
+        alert("Ocurrió un error al buscar la dirección en el mapa.");
+    });
+}
+
+function sincronizarLugarFinal() {
+    const mod = document.getElementById("entrevistaModalidad").value;
+    const campoFinal = document.getElementById("entrevistaLugar");
+    if (mod === "VIRTUAL") {
+        campoFinal.value = document.getElementById("entrevistaLugarVirtual").value.trim();
+    } else {
+        const texto = document.getElementById("entrevistaLugarTexto").value.trim();
+        const lat = coordsPresencialForm.lat.toFixed(6);
+        const lng = coordsPresencialForm.lng.toFixed(6);
+        if (texto) {
+            campoFinal.value = texto + " [GEO:" + lat + "," + lng + "]";
+        } else {
+            campoFinal.value = "Ubicación en mapa [GEO:" + lat + "," + lng + "]";
+        }
+    }
+}
+
+function parsearLugarYGeo(lugarRaw) {
+    if (!lugarRaw) return { texto: "", lat: null, lng: null };
+    const match = lugarRaw.match(/\[GEO:([-\d.]+),([-\d.]+)\]/);
+    if (match) {
+        const lat = parseFloat(match[1]);
+        const lng = parseFloat(match[2]);
+        const texto = lugarRaw.replace(/\[GEO:[-\d.]+,[-\d.]+\]/, "").trim();
+        return { texto: texto || "Ubicación seleccionada en mapa", lat: lat, lng: lng };
+    }
+    return { texto: lugarRaw, lat: null, lng: null };
+}
+
 function abrirEntrevista(idPostulacion, redirectTab) {
     document.getElementById("modalEntrevistaTitulo").innerHTML = '<i class="bi bi-calendar-plus me-2"></i>Programar Entrevista';
     document.getElementById("entrevistaAccion").value = "crear";
@@ -1923,6 +2106,9 @@ function abrirEntrevista(idPostulacion, redirectTab) {
     document.getElementById("entrevistaHora").value = "";
     document.getElementById("entrevistaModalidad").value = "VIRTUAL";
     document.getElementById("entrevistaLugar").value = "";
+    document.getElementById("entrevistaLugarVirtual").value = "";
+    document.getElementById("entrevistaLugarTexto").value = "";
+    document.getElementById("buscadorDireccionMapa").value = "";
     document.getElementById("entrevistaEstado").value = "PROGRAMADA";
     document.getElementById("entrevistaObservaciones").value = "";
     cambiarModalidadEntrevista();
@@ -1940,20 +2126,66 @@ function editarEntrevista(boton) {
     fechaInput.value = d.fecha;
     const h = (d.hora || "").trim();
     document.getElementById("entrevistaHora").value = h.length >= 5 ? h.substring(0, 5) : h;
-    document.getElementById("entrevistaModalidad").value = d.modalidad || "VIRTUAL";
-    cambiarModalidadEntrevista();
+    const mod = d.modalidad || "VIRTUAL";
+    document.getElementById("entrevistaModalidad").value = mod;
     document.getElementById("entrevistaLugar").value = d.lugar || "";
+
+    const rawLugar = d.lugar || "";
+    if (mod === "VIRTUAL") {
+        document.getElementById("entrevistaLugarVirtual").value = rawLugar;
+    } else {
+        const geoInfo = parsearLugarYGeo(rawLugar);
+        document.getElementById("entrevistaLugarTexto").value = geoInfo.texto;
+        if (geoInfo.lat !== null && geoInfo.lng !== null) {
+            coordsPresencialForm.lat = geoInfo.lat;
+            coordsPresencialForm.lng = geoInfo.lng;
+        }
+    }
+
+    cambiarModalidadEntrevista();
     document.getElementById("entrevistaEstado").value = d.estado || "PROGRAMADA";
     document.getElementById("entrevistaObservaciones").value = d.observaciones || "";
 }
 
 function cambiarModalidadEntrevista() {
-    const virtual = document.getElementById("entrevistaModalidad").value === "VIRTUAL";
-    const campo = document.getElementById("entrevistaLugar");
-    campo.type = virtual ? "url" : "text";
-    campo.placeholder = virtual ? "https://meet.google.com/..." : "Dirección o sede de la entrevista";
-    document.getElementById("entrevistaLugarLabel").textContent = virtual ? "Enlace de reunión *" : "Dirección o lugar *";
+    const mod = document.getElementById("entrevistaModalidad").value;
+    const esVirtual = mod === "VIRTUAL";
+    const boxVirtual = document.getElementById("boxEnlaceVirtual");
+    const boxPresencial = document.getElementById("boxLugarPresencial");
+    const inputVirtual = document.getElementById("entrevistaLugarVirtual");
+    const inputTexto = document.getElementById("entrevistaLugarTexto");
+
+    if (esVirtual) {
+        boxVirtual.classList.remove("d-none");
+        boxPresencial.classList.add("d-none");
+        inputVirtual.required = true;
+        inputTexto.required = false;
+    } else {
+        boxVirtual.classList.add("d-none");
+        boxPresencial.classList.remove("d-none");
+        inputVirtual.required = false;
+        inputTexto.required = true;
+        inicializarMapaEmpresaForm();
+    }
+    sincronizarLugarFinal();
 }
+
+// Escuchar cambios en los inputs para sincronizar el campo oculto
+document.addEventListener("DOMContentLoaded", function () {
+    const inv = document.getElementById("entrevistaLugarVirtual");
+    if (inv) inv.addEventListener("input", sincronizarLugarFinal);
+    const intx = document.getElementById("entrevistaLugarTexto");
+    if (intx) intx.addEventListener("input", sincronizarLugarFinal);
+
+    const modalEnt = document.getElementById("modalEntrevista");
+    if (modalEnt) {
+        modalEnt.addEventListener("shown.bs.modal", function () {
+            if (document.getElementById("entrevistaModalidad").value === "PRESENCIAL") {
+                inicializarMapaEmpresaForm();
+            }
+        });
+    }
+});
 
 window.cambiarSeccionEmpresa = cambiarSeccionEmpresa;
 window.verPostulantesDeOferta = verPostulantesDeOferta;
