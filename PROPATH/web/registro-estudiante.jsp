@@ -1,4 +1,15 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@page import="com.propath.dao.CatalogoDAO" %>
+<%@page import="com.propath.modelo.Universidad" %>
+<%@page import="com.propath.modelo.Carrera" %>
+<%@page import="java.util.List" %>
+<%
+    CatalogoDAO catDAO = new CatalogoDAO();
+    List<Universidad> universidadesActivas = catDAO.listarUniversidadesActivas();
+    List<Carrera> carrerasActivas = catDAO.listarCarrerasActivas();
+    String uniSeleccionada = request.getAttribute("universidad") != null ? (String) request.getAttribute("universidad") : "";
+    String carSeleccionada = request.getAttribute("carrera") != null ? (String) request.getAttribute("carrera") : "";
+%>
 <!DOCTYPE html>
 <html lang="es" data-bs-theme="light">
     <head>
@@ -93,14 +104,27 @@
 
                     <div class="row g-2 mb-3">
                         <div class="col-sm-6">
-                            <label class="form-label small fw-semibold text-secondary">Universidad / Instituto *</label>
-                            <input type="text" class="form-control" name="universidad" placeholder="Ej. UNMSM, UNI, PUCP" 
-                                   value="<%= request.getAttribute("universidad") != null ? request.getAttribute("universidad") : "" %>" required>
+                            <label class="form-label small fw-semibold text-secondary">Universidad / Institución *</label>
+                            <select class="form-select" name="universidad" required>
+                                <option value="">-- Selecciona Universidad --</option>
+                                <% for (Universidad u : universidadesActivas) {
+                                    String val = u.getNombre() + (u.getSiglas() != null && !u.getSiglas().isEmpty() ? " (" + u.getSiglas() + ")" : "");
+                                    boolean sel = val.equalsIgnoreCase(uniSeleccionada) || u.getNombre().equalsIgnoreCase(uniSeleccionada) || (u.getSiglas() != null && u.getSiglas().equalsIgnoreCase(uniSeleccionada));
+                                %>
+                                <option value="<%= u.getNombre() %>" <%= sel ? "selected" : "" %>><%= u.getNombre() %><%= u.getSiglas() != null && !u.getSiglas().isEmpty() ? " (" + u.getSiglas() + ")" : "" %></option>
+                                <% } %>
+                            </select>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label small fw-semibold text-secondary">Carrera *</label>
-                            <input type="text" class="form-control" name="carrera" placeholder="Ej. Ingeniería de Sistemas" 
-                                   value="<%= request.getAttribute("carrera") != null ? request.getAttribute("carrera") : "" %>" required>
+                            <label class="form-label small fw-semibold text-secondary">Carrera Profesional *</label>
+                            <select class="form-select" name="carrera" required>
+                                <option value="">-- Selecciona Carrera --</option>
+                                <% for (Carrera c : carrerasActivas) {
+                                    boolean sel = c.getNombre().equalsIgnoreCase(carSeleccionada);
+                                %>
+                                <option value="<%= c.getNombre() %>" <%= sel ? "selected" : "" %>><%= c.getNombre() %></option>
+                                <% } %>
+                            </select>
                         </div>
                     </div>
 

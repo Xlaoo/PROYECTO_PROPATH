@@ -17,15 +17,26 @@ import java.util.Map;
 public class PostulacionDAO {
 
     private static final String BASE_SELECT =
-            "SELECT p.id_postulacion, p.id_estudiante, p.id_oferta, p.fecha_postulacion, p.estado, p.motivo_rechazo, "
+            "SELECT p.id_postulacion, p.id_estudiante, p.id_oferta, p.fecha_postulacion, p.estado, p.motivo_rechazo, p.primer_mensaje_enviado, p.ciclo_convocatoria, "
             + "CONCAT(e.nombres, ' ', e.apellidos) AS estudiante, "
-            + "e.carrera AS carrera_estudiante, e.universidad AS universidad_estudiante, "
+            + "e.carrera AS carrera_estudiante, e.universidad AS universidad_estudiante, e.foto_perfil AS estudiante_foto, "
             + "o.id_empresa, o.titulo AS oferta, emp.razon_social AS empresa, "
-            + "EXISTS(SELECT 1 FROM documentos_estudiante d WHERE d.id_estudiante = e.id_estudiante AND d.tipo_documento = 'CV') AS cv_disponible "
+            + "EXISTS(SELECT 1 FROM documentos_estudiante d WHERE d.id_estudiante = e.id_estudiante AND d.tipo_documento = 'CV') AS cv_disponible, "
+            + "ent.id_entrevista AS ent_id, ent.fecha AS ent_fecha, ent.hora AS ent_hora, ent.modalidad AS ent_modalidad, ent.estado AS ent_estado "
             + "FROM postulaciones p "
             + "INNER JOIN estudiantes e ON p.id_estudiante = e.id_estudiante "
             + "INNER JOIN ofertas_practicas o ON p.id_oferta = o.id_oferta "
-            + "INNER JOIN empresas emp ON o.id_empresa = emp.id_empresa ";
+            + "INNER JOIN empresas emp ON o.id_empresa = emp.id_empresa "
+            + "LEFT JOIN ( "
+            + "    SELECT en1.id_entrevista, en1.id_postulacion, en1.fecha, en1.hora, en1.modalidad, en1.estado "
+            + "    FROM entrevistas en1 "
+            + "    INNER JOIN ( "
+            + "        SELECT id_postulacion, MAX(id_entrevista) AS max_id "
+            + "        FROM entrevistas "
+            + "        WHERE estado <> 'CANCELADA' "
+            + "        GROUP BY id_postulacion "
+            + "    ) en2 ON en1.id_entrevista = en2.max_id "
+            + ") ent ON ent.id_postulacion = p.id_postulacion ";
 
     public List<Postulacion> listarTodas() {
         List<Postulacion> lista = new ArrayList<>();
@@ -120,7 +131,9 @@ public class PostulacionDAO {
     }
 
     public boolean yaPostulo(int idEstudiante, int idOferta) {
-        String sql = "SELECT 1 FROM postulaciones WHERE id_estudiante = ? AND id_oferta = ? LIMIT 1";
+        String sql = "SELECT 1 FROM postulaciones p "
+                   + "INNER JOIN ofertas_practicas o ON p.id_oferta = o.id_oferta "
+                   + "WHERE p.id_estudiante = ? AND p.id_oferta = ? AND p.ciclo_convocatoria = o.ciclo_convocatoria LIMIT 1";
         try (Connection conn = ConexionBD.getConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
@@ -140,7 +153,8 @@ public class PostulacionDAO {
             return -1;
         }
 
-        String sqlPostulacion = "INSERT INTO postulaciones (id_estudiante, id_oferta, estado) VALUES (?, ?, 'POSTULADO')";
+        String sqlPostulacion = "INSERT INTO postulaciones (id_estudiante, id_oferta, estado, ciclo_convocatoria) "
+                              + "VALUES (?, ?, 'POSTULADO', COALESCE((SELECT ciclo_convocatoria FROM ofertas_practicas WHERE id_oferta = ?), 1))";
         String sqlRespuesta = "INSERT INTO respuestas_postulacion (id_postulacion, numero_pregunta, pregunta, respuesta) VALUES (?, ?, ?, ?)";
 
         Connection conn = null;
@@ -152,6 +166,7 @@ public class PostulacionDAO {
             try (PreparedStatement psPost = conn.prepareStatement(sqlPostulacion, Statement.RETURN_GENERATED_KEYS)) {
                 psPost.setInt(1, idEstudiante);
                 psPost.setInt(2, idOferta);
+                psPost.setInt(3, idOferta);
                 psPost.executeUpdate();
 
                 try (ResultSet rs = psPost.getGeneratedKeys()) {
@@ -257,6 +272,24 @@ public class PostulacionDAO {
 
     public boolean evaluarPostulacion(int idPostulacion, String nuevoEstado, String motivo, Integer puntuacion) {
         return evaluar(idPostulacion, nuevoEstado, motivo);
+    }
+
+    public boolean empresaTienePostulante(int idEmpresa, int idEstudiante) {
+        if (idEmpresa <= 0 || idEstudiante <= 0) return false;
+        String sql = "SELECT 1 FROM postulaciones p "
+                   + "INNER JOIN ofertas_practicas o ON p.id_oferta = o.id_oferta "
+                   + "WHERE o.id_empresa = ? AND p.id_estudiante = ? LIMIT 1";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idEmpresa);
+            ps.setInt(2, idEstudiante);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
     }
 
     public boolean existePostulacion(int idEstudiante, int idOferta) {
@@ -470,7 +503,27 @@ public class PostulacionDAO {
             p.setIdEmpresa(rs.getInt("id_empresa"));
             p.setCarreraEstudiante(rs.getString("carrera_estudiante"));
             p.setUniversidadEstudiante(rs.getString("universidad_estudiante"));
+            try {
+                p.setFotoPerfilEstudiante(rs.getString("estudiante_foto"));
+            } catch (SQLException ignored) {}
+            try {
+                p.setPrimerMensajeEnviado(rs.getBoolean("primer_mensaje_enviado"));
+            } catch (SQLException ignored) {}
+            try {
+                p.setCicloConvocatoria(rs.getInt("ciclo_convocatoria"));
+            } catch (SQLException ignored) {}
             p.setCvDisponible(rs.getBoolean("cv_disponible"));
+
+            int entId = rs.getInt("ent_id");
+            if (entId > 0) {
+                p.setTieneEntrevista(true);
+                p.setFechaEntrevista(rs.getString("ent_fecha"));
+                p.setHoraEntrevista(rs.getString("ent_hora"));
+                p.setModalidadEntrevista(rs.getString("ent_modalidad"));
+                p.setEstadoEntrevista(rs.getString("ent_estado"));
+            } else {
+                p.setTieneEntrevista(false);
+            }
         } catch (SQLException ignored) {
         }
         return p;
@@ -670,10 +723,10 @@ public class PostulacionDAO {
     private String normalizarEstado(String estado) {
         if (estado == null) return "POSTULADO";
         String e = estado.trim().toUpperCase();
+        if (e.equals("NO_SELECCIONADO") || e.contains("RECHAZAD") || e.contains("NO_SELECCIONADO")) return "NO_SELECCIONADO";
         if (e.contains("PENDIENTE") || e.contains("POSTULADO")) return "POSTULADO";
         if (e.contains("REVISION") || e.contains("EVALUACION")) return "EN_REVISION";
         if (e.contains("ACEPTAD") || e.contains("SELECCIONADO") || e.contains("APROBAD")) return "SELECCIONADO";
-        if (e.contains("RECHAZAD") || e.contains("NO_SELECCIONADO")) return "NO_SELECCIONADO";
         if (e.contains("RETIRAD") || e.contains("CANCELAD")) return "RETIRADO";
         return "POSTULADO";
     }

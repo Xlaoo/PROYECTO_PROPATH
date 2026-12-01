@@ -7,6 +7,7 @@ import com.propath.dao.EstudianteDAO;
 import com.propath.dao.OfertaPracticaDAO;
 import com.propath.dao.PostulacionDAO;
 import com.propath.dao.UsuarioDAO;
+import com.propath.dao.CatalogoDAO;
 import com.propath.modelo.Administrador;
 import com.propath.modelo.Empresa;
 import com.propath.modelo.Estudiante;
@@ -731,6 +732,23 @@ public class AdminAccionServlet extends HttpServlet {
                 ok = false;
                 mensaje = "Empresa no encontrada.";
             }
+        } else if ("guardarUniversidad".equalsIgnoreCase(accion)) {
+            String nombre = request.getParameter("nombre");
+            String siglas = request.getParameter("siglas");
+            String tipo = request.getParameter("tipo");
+            ok = new CatalogoDAO().guardarUniversidad(nombre, siglas, tipo);
+            mensaje = ok ? "Universidad agregada al catálogo exitosamente." : "Error al registrar la universidad.";
+        } else if ("cambiarEstadoUniversidad".equalsIgnoreCase(accion) && id > 0) {
+            ok = new CatalogoDAO().cambiarEstadoUniversidad(id, estado != null ? estado : "ACTIVO");
+            mensaje = ok ? "Estado de universidad actualizado." : "Error al cambiar estado de la universidad.";
+        } else if ("guardarCarrera".equalsIgnoreCase(accion)) {
+            String nombre = request.getParameter("nombre");
+            String area = request.getParameter("area");
+            ok = new CatalogoDAO().guardarCarrera(nombre, area);
+            mensaje = ok ? "Carrera agregada al catálogo exitosamente." : "Error al registrar la carrera.";
+        } else if ("cambiarEstadoCarrera".equalsIgnoreCase(accion) && id > 0) {
+            ok = new CatalogoDAO().cambiarEstadoCarrera(id, estado != null ? estado : "ACTIVO");
+            mensaje = ok ? "Estado de carrera actualizado." : "Error al cambiar estado de la carrera.";
         } else if ("eliminar".equalsIgnoreCase(accion) && id > 0 && recurso != null) {
             if (("usuario".equalsIgnoreCase(recurso) || "usuarios".equalsIgnoreCase(recurso))
                     && (id == 60 || id == usuarioLogueado.getId())) {

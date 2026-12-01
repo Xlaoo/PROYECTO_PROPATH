@@ -75,6 +75,18 @@
                 <i class="bi bi-people-fill"></i>
                 <span>Usuarios</span>
             </a>
+
+            <a class="nav-link-admin <%= "catalogos".equals(activePage) ? "active" : "" %>" 
+               href="${pageContext.request.contextPath}/admin/catalogos.jsp">
+                <i class="bi bi-journal-bookmark-fill"></i>
+                <span>Catálogos</span>
+            </a>
+
+            <a class="nav-link-admin <%= "soporte".equals(activePage) ? "active" : "" %>" 
+               href="${pageContext.request.contextPath}/admin/soporte.jsp">
+                <i class="bi bi-headset"></i>
+                <span>Soporte Empresas</span>
+            </a>
         </nav>
     </div>
 

@@ -12,6 +12,8 @@
 
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css">
     </head>
@@ -108,8 +110,13 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold text-secondary">Dirección / Sede</label>
-                        <input type="text" class="form-control" name="direccion" placeholder="Av. Javier Prado 1234, Lima" 
+                        <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
+                            <label class="form-label small fw-semibold text-secondary mb-0">Dirección / Sede</label>
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0" style="font-size: 0.78rem;" onclick="abrirModalMapaRegistro()">
+                                <i class="bi bi-geo-alt-fill me-1"></i>Seleccionar ubicación en el mapa
+                            </button>
+                        </div>
+                        <input type="text" class="form-control" id="direccionEmpresaRegistro" name="direccion" placeholder="Av. Javier Prado 1234, Lima" 
                                value="<%= request.getAttribute("direccion") != null ? request.getAttribute("direccion") : "" %>">
                     </div>
 
@@ -185,6 +192,48 @@
                                 <i class="bi bi-check2 fs-6 ms-1"></i>
                             </button>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========================================================================
+             MODAL SELECTOR DE UBICACIÓN EN MAPA (REGISTRO EMPRESA)
+             ========================================================================= -->
+        <div class="modal fade" id="modalMapaRegistroEmpresa" tabindex="-1" aria-labelledby="modalMapaRegistroLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content modal-content-propath shadow border-0 rounded-4 overflow-hidden">
+                    <div class="modal-header bg-light border-bottom p-3">
+                        <h2 class="modal-title h5 mb-0 text-dark fw-bold" id="modalMapaRegistroLabel">
+                            <i class="bi bi-geo-alt-fill me-2 text-primary"></i>Seleccionar Ubicación de la Empresa
+                        </h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body p-3">
+                        <p class="small text-muted mb-2">Busca una dirección o haz clic directamente en el mapa para ubicar tu sede o establecimiento principal.</p>
+                        
+                        <div class="input-group mb-2">
+                            <input type="text" id="buscadorMapaRegistro" class="form-control" placeholder="Buscar dirección, distrito o avenida en Perú (ej: Av. Benavides 1234, Miraflores)">
+                            <button type="button" class="btn btn-outline-primary px-3" onclick="buscarDireccionEnMapaRegistro()">
+                                <i class="bi bi-search me-1"></i>Buscar
+                            </button>
+                        </div>
+
+                        <div id="mapaRegistroEmpresa" style="height: 350px; border-radius: 10px; border: 1px solid #cbd5e1;" class="mb-2"></div>
+                        
+                        <div class="p-2 rounded bg-light border">
+                            <label class="small text-secondary fw-semibold d-block mb-1">Dirección detectada:</label>
+                            <input type="text" id="direccionTemporalRegistro" class="form-control form-control-sm bg-white" placeholder="Haz clic en el mapa para capturar la dirección...">
+                            <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">
+                                <i class="bi bi-info-circle me-1"></i>Puedes ajustar el marcador arrastrándolo o haciendo clic en cualquier parte del mapa.
+                            </small>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light border-top p-3 d-flex justify-content-between">
+                        <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary rounded-pill px-4" onclick="confirmarUbicacionRegistro()">
+                            <i class="bi bi-check-circle-fill me-1"></i>Confirmar ubicación
+                        </button>
                     </div>
                 </div>
             </div>
@@ -386,6 +435,163 @@
                     }
                 });
             });
+
+            // =========================================================================
+            // LÓGICA DE MAPA INTERACTIVO PARA REGISTRO DE EMPRESA (LEAFLET + NOMINATIM)
+            // =========================================================================
+            let mapaRegistro = null;
+            let marcadorRegistro = null;
+            let coordsRegistro = { lat: -12.046374, lng: -77.042793 }; // Lima por defecto
+
+            function abrirModalMapaRegistro() {
+                const modalEl = document.getElementById('modalMapaRegistroEmpresa');
+                if (!modalEl) return;
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+                // Si ya hay una dirección escrita en el campo de registro, cargarla en el temporal y en el buscador
+                const direccionActual = document.getElementById('direccionEmpresaRegistro').value.trim();
+                const inputTemp = document.getElementById('direccionTemporalRegistro');
+                const buscador = document.getElementById('buscadorMapaRegistro');
+                
+                if (direccionActual) {
+                    inputTemp.value = direccionActual;
+                    buscador.value = direccionActual;
+                } else if (!inputTemp.value) {
+                    inputTemp.value = '';
+                }
+
+                modal.show();
+            }
+
+            document.getElementById('modalMapaRegistroEmpresa').addEventListener('shown.bs.modal', function () {
+                inicializarMapaRegistro();
+                
+                // Si hay texto en el buscador/dirección actual, intentar geocodificar para centrar el mapa
+                const direccionActual = document.getElementById('direccionEmpresaRegistro').value.trim();
+                if (direccionActual && (!marcadorRegistro || marcadorRegistro.getLatLng().lat === -12.046374)) {
+                    buscarDireccionEnMapaRegistro(true);
+                }
+            });
+
+            function inicializarMapaRegistro() {
+                const contenedor = document.getElementById('mapaRegistroEmpresa');
+                if (!contenedor) return;
+
+                if (!mapaRegistro) {
+                    mapaRegistro = L.map('mapaRegistroEmpresa').setView([coordsRegistro.lat, coordsRegistro.lng], 14);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                    }).addTo(mapaRegistro);
+
+                    marcadorRegistro = L.marker([coordsRegistro.lat, coordsRegistro.lng], { draggable: true }).addTo(mapaRegistro);
+
+                    marcadorRegistro.on('dragend', function (e) {
+                        const pos = e.target.getLatLng();
+                        actualizarCoordenadasRegistro(pos.lat, pos.lng, true);
+                    });
+
+                    mapaRegistro.on('click', function (e) {
+                        marcadorRegistro.setLatLng(e.latlng);
+                        actualizarCoordenadasRegistro(e.latlng.lat, e.latlng.lng, true);
+                    });
+                }
+
+                setTimeout(() => {
+                    if (mapaRegistro) {
+                        mapaRegistro.invalidateSize();
+                        mapaRegistro.setView([coordsRegistro.lat, coordsRegistro.lng], 15);
+                        marcadorRegistro.setLatLng([coordsRegistro.lat, coordsRegistro.lng]);
+                    }
+                }, 200);
+            }
+
+            function actualizarCoordenadasRegistro(lat, lng, obtenerDireccion = false) {
+                coordsRegistro.lat = lat;
+                coordsRegistro.lng = lng;
+
+                if (obtenerDireccion) {
+                    const inputTemp = document.getElementById('direccionTemporalRegistro');
+                    inputTemp.value = "Obteniendo dirección...";
+                    fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lng + '&zoom=18&addressdetails=1', {
+                        headers: { 'Accept-Language': 'es' }
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data && data.display_name) {
+                            const road = data.address && (data.address.road || data.address.pedestrian || data.address.suburb || data.address.neighbourhood);
+                            const city = data.address && (data.address.city || data.address.town || data.address.county || data.address.state);
+                            let dirFinal = data.display_name;
+                            if (road && city) {
+                                dirFinal = road + (data.address.house_number ? ' ' + data.address.house_number : '') + ', ' + city + ', Perú';
+                            }
+                            inputTemp.value = dirFinal || data.display_name;
+                        } else {
+                            inputTemp.value = "Lat: " + lat.toFixed(5) + ", Lng: " + lng.toFixed(5);
+                        }
+                    })
+                    .catch(() => {
+                        inputTemp.value = "Lat: " + lat.toFixed(5) + ", Lng: " + lng.toFixed(5);
+                    });
+                }
+            }
+
+            function buscarDireccionEnMapaRegistro(silencioso = false) {
+                const query = document.getElementById('buscadorMapaRegistro').value.trim();
+                if (!query) {
+                    if (!silencioso) alert('Por favor ingresa una dirección para buscar.');
+                    return;
+                }
+
+                const queryFinal = query.toLowerCase().includes('peru') || query.toLowerCase().includes('perú') 
+                    ? query 
+                    : query + ', Perú';
+
+                fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(queryFinal) + '&limit=1', {
+                    headers: { 'Accept-Language': 'es' }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.length > 0) {
+                        const resItem = data[0];
+                        const lat = parseFloat(resItem.lat);
+                        const lng = parseFloat(resItem.lon);
+                        coordsRegistro.lat = lat;
+                        coordsRegistro.lng = lng;
+
+                        if (mapaRegistro) {
+                            mapaRegistro.setView([lat, lng], 16);
+                            marcadorRegistro.setLatLng([lat, lng]);
+                        }
+                        document.getElementById('direccionTemporalRegistro').value = resItem.display_name;
+                    } else if (!silencioso) {
+                        alert('No se encontró la dirección en el mapa. Puedes seleccionarla manualmente haciendo clic en el mapa.');
+                    }
+                })
+                .catch(() => {
+                    if (!silencioso) alert('Error al consultar el servicio de mapa. Puedes seleccionarla manualmente.');
+                });
+            }
+
+            // Permitir buscar con Enter en el buscador de registro
+            document.getElementById('buscadorMapaRegistro').addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    buscarDireccionEnMapaRegistro();
+                }
+            });
+
+            function confirmarUbicacionRegistro() {
+                const dirDetectada = document.getElementById('direccionTemporalRegistro').value.trim();
+                if (dirDetectada) {
+                    document.getElementById('direccionEmpresaRegistro').value = dirDetectada;
+                }
+                const modalEl = document.getElementById('modalMapaRegistroEmpresa');
+                const modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) {
+                    modal.hide();
+                }
+            }
         </script>
     </body>
 </html>

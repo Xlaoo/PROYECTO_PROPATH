@@ -27,7 +27,7 @@ public class EstudianteDAO {
     public List<Estudiante> listarTodos() {
         List<Estudiante> lista = new ArrayList<>();
         String sql = "SELECT e.id_estudiante, e.id_usuario, e.dni, e.nombres, e.apellidos, u.correo, "
-                   + "e.universidad, e.carrera, e.ciclo, e.telefono, e.cv, u.estado "
+                   + "e.universidad, e.carrera, e.ciclo, e.telefono, e.cv, e.foto_perfil, u.estado "
                    + "FROM estudiantes e "
                    + "INNER JOIN usuarios u ON e.id_usuario = u.id_usuario "
                    + "ORDER BY e.id_estudiante DESC";
@@ -47,7 +47,7 @@ public class EstudianteDAO {
 
     public Estudiante obtenerPorId(int idEstudiante) {
         String sql = "SELECT e.id_estudiante, e.id_usuario, e.dni, e.nombres, e.apellidos, u.correo, "
-                   + "e.universidad, e.carrera, e.ciclo, e.telefono, e.cv, u.estado "
+                   + "e.universidad, e.carrera, e.ciclo, e.telefono, e.cv, e.foto_perfil, u.estado "
                    + "FROM estudiantes e "
                    + "INNER JOIN usuarios u ON e.id_usuario = u.id_usuario "
                    + "WHERE e.id_estudiante = ?";
@@ -69,7 +69,7 @@ public class EstudianteDAO {
 
     public Estudiante obtenerPorUsuarioId(int idUsuario) {
         String sql = "SELECT e.id_estudiante, e.id_usuario, e.dni, e.nombres, e.apellidos, u.correo, "
-                   + "e.universidad, e.carrera, e.ciclo, e.telefono, e.cv, u.estado "
+                   + "e.universidad, e.carrera, e.ciclo, e.telefono, e.cv, e.foto_perfil, u.estado "
                    + "FROM estudiantes e "
                    + "INNER JOIN usuarios u ON e.id_usuario = u.id_usuario "
                    + "WHERE e.id_usuario = ?";
@@ -94,7 +94,7 @@ public class EstudianteDAO {
             return null;
         }
         String sql = "SELECT e.id_estudiante, e.id_usuario, e.dni, e.nombres, e.apellidos, u.correo, "
-                   + "e.universidad, e.carrera, e.ciclo, e.telefono, e.cv, u.estado "
+                   + "e.universidad, e.carrera, e.ciclo, e.telefono, e.cv, e.foto_perfil, u.estado "
                    + "FROM estudiantes e "
                    + "INNER JOIN usuarios u ON e.id_usuario = u.id_usuario "
                    + "WHERE u.correo = ?";
@@ -117,7 +117,7 @@ public class EstudianteDAO {
             return null;
         }
         String sql = "SELECT e.id_estudiante, e.id_usuario, e.dni, e.nombres, e.apellidos, u.correo, "
-                   + "e.universidad, e.carrera, e.ciclo, e.telefono, e.cv, u.estado "
+                   + "e.universidad, e.carrera, e.ciclo, e.telefono, e.cv, e.foto_perfil, u.estado "
                    + "FROM estudiantes e "
                    + "INNER JOIN usuarios u ON e.id_usuario = u.id_usuario "
                    + "WHERE e.dni = ?";
@@ -133,6 +133,24 @@ public class EstudianteDAO {
             e.printStackTrace();
         }
         return null;
+    }
+
+    public boolean actualizarFotoPerfil(int idEstudiante, String rutaFoto) {
+        if (idEstudiante <= 0) return false;
+        String sql = "UPDATE estudiantes SET foto_perfil = ? WHERE id_estudiante = ?";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            if (rutaFoto != null && !rutaFoto.trim().isEmpty()) {
+                ps.setString(1, rutaFoto.trim());
+            } else {
+                ps.setNull(1, Types.VARCHAR);
+            }
+            ps.setInt(2, idEstudiante);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
     }
 
     private void setDniOrNull(PreparedStatement ps, int index, String dni) throws SQLException {
@@ -792,6 +810,9 @@ public class EstudianteDAO {
         e.setCiclo(rs.getInt("ciclo"));
         e.setTelefono(rs.getString("telefono"));
         e.setCv(rs.getString("cv"));
+        try {
+            e.setFotoPerfil(rs.getString("foto_perfil"));
+        } catch (SQLException ignored) {}
         e.setEstado(rs.getString("estado"));
         return e;
     }

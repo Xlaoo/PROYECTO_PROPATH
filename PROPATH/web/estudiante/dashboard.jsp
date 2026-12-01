@@ -58,6 +58,9 @@
 <%@page import="com.propath.modelo.Postulacion" %>
 <%@page import="com.propath.modelo.Entrevista" %>
 <%@page import="com.propath.modelo.DocumentoEstudiante" %>
+<%@page import="com.propath.modelo.Universidad" %>
+<%@page import="com.propath.modelo.Carrera" %>
+<%@page import="com.propath.dao.CatalogoDAO" %>
 <%@page import="com.propath.servicio.BackendCliente" %>
 <%@page import="java.util.List" %>
 <%@page import="java.util.ArrayList" %>
@@ -115,6 +118,11 @@
             ? BackendCliente.listarPostulacionesPorEstudiante(idEstudiante) : new ArrayList<>();
     List<Entrevista> misEntrevistas = idEstudiante > 0
             ? BackendCliente.listarEntrevistasPorEstudiante(idEstudiante) : new ArrayList<>();
+    List<Entrevista> recordatoriosEst = idEstudiante > 0
+            ? BackendCliente.listarRecordatoriosEstudiante(idEstudiante) : new ArrayList<>();
+    CatalogoDAO catDAOEst = new CatalogoDAO();
+    List<Universidad> universidadesCatalogo = catDAOEst.listarUniversidadesActivas();
+    List<Carrera> carrerasCatalogo = catDAOEst.listarCarrerasActivas();
     Map<String, Object> statsEst = idEstudiante > 0
             ? BackendCliente.obtenerEstadisticasEstudiante(idEstudiante) : new HashMap<>();
 
@@ -249,6 +257,57 @@
                 </button>
             </div>
         </header>
+
+        <% if (!recordatoriosEst.isEmpty()) { %>
+        <!-- BANNER RECORDATORIO DE ENTREVISTAS PRÓXIMAS (HOY / MAÑANA) -->
+        <div class="px-4 pt-3">
+            <% for (Entrevista rEnt : recordatoriosEst) {
+                java.time.LocalDate hoy = java.time.LocalDate.now();
+                java.time.LocalDate manana = hoy.plusDays(1);
+                String tagDia = "HOY";
+                String badgeColor = "bg-danger text-white";
+                try {
+                    java.time.LocalDate fEnt = java.time.LocalDate.parse(rEnt.getFecha());
+                    if (fEnt.equals(manana)) {
+                        tagDia = "MAÑANA";
+                        badgeColor = "bg-warning text-dark";
+                    }
+                } catch (Exception ignored) {}
+                String horaFmt = (rEnt.getHora() != null && rEnt.getHora().length() >= 5) ? rEnt.getHora().substring(0, 5) : rEnt.getHora();
+                boolean esVirtual = "VIRTUAL".equalsIgnoreCase(rEnt.getModalidad());
+            %>
+            <div class="alert alert-warning border border-warning-subtle shadow-sm rounded-3 d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 py-2 px-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge <%= badgeColor %> px-2 py-1 fs-7 fw-bold rounded-pill">
+                        <i class="bi bi-bell-fill me-1"></i>ENTREVISTA <%= tagDia %>
+                    </span>
+                    <span class="small text-dark fw-medium">
+                        Tienes una entrevista programada con <strong><%= escaparHtml(rEnt.getEmpresa()) %></strong> para la vacante <em>"<%= escaparHtml(rEnt.getOferta()) %>"</em> a las <strong><%= escaparHtml(horaFmt) %> hrs</strong> (<%= escaparHtml(rEnt.getModalidad()) %>).
+                    </span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <% if (esVirtual && rEnt.getEnlaceLugar() != null && rEnt.getEnlaceLugar().startsWith("http")) { %>
+                    <a href="<%= escaparHtml(rEnt.getEnlaceLugar()) %>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary rounded-pill px-3">
+                        <i class="bi bi-camera-video me-1"></i>Ingresar a sala
+                    </a>
+                    <% } %>
+                    <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3"
+                            data-empresa="<%= escaparHtml(rEnt.getEmpresa()) %>"
+                            data-oferta="<%= escaparHtml(rEnt.getOferta()) %>"
+                            data-fecha="<%= escaparHtml(rEnt.getFecha()) %>"
+                            data-hora="<%= escaparHtml(rEnt.getHora()) %>"
+                            data-modalidad="<%= escaparHtml(rEnt.getModalidad()) %>"
+                            data-lugar="<%= escaparHtml(rEnt.getEnlaceLugar()) %>"
+                            data-estado="<%= escaparHtml(rEnt.getEstado()) %>"
+                            data-observaciones="<%= escaparHtml(rEnt.getObservaciones()) %>"
+                            onclick="verDetalleEntrevistaEstudiante(this)">
+                        <i class="bi bi-info-circle me-1"></i>Ver detalle
+                    </button>
+                </div>
+            </div>
+            <% } %>
+        </div>
+        <% } %>
 
         <div class="admin-content">
             <% if (exito != null && !exito.isEmpty()) {
@@ -498,17 +557,43 @@
                                 <h2 class="propath-card-title"><i class="bi bi-person-badge-fill"></i><span>Perfil Académico</span></h2>
                                 <span class="badge bg-success-subtle text-success border rounded-pill"><%= escaparHtml(usuario.getEstado()) %></span>
                             </div>
-                            <div class="propath-card-body">
+                            <div class="propath-card-body text-center pb-2">
+                                <!-- Avatar o Foto de Perfil PNG -->
+                                <div class="position-relative d-inline-block mb-3">
+                                    <% if (miEstudiante != null && miEstudiante.getFotoPerfil() != null && !miEstudiante.getFotoPerfil().trim().isEmpty()) { %>
+                                    <img src="${pageContext.request.contextPath}/estudiante/foto?id=<%= miEstudiante.getId() %>"
+                                         alt="Foto de perfil" class="rounded-circle object-fit-cover shadow-sm border border-2 border-primary"
+                                         style="width: 110px; height: 110px;">
+                                    <% } else { %>
+                                    <div class="rounded-circle bg-dark text-white d-flex align-items-center justify-content-center shadow-sm mx-auto"
+                                         style="width: 110px; height: 110px; font-size: 2.8rem;">
+                                        <i class="bi bi-person-fill"></i>
+                                    </div>
+                                    <% } %>
+                                    <button type="button" class="btn btn-sm btn-primary rounded-circle position-absolute bottom-0 end-0 p-1 shadow"
+                                            title="Cambiar fotografía" data-bs-toggle="modal" data-bs-target="#modalFotoPerfilEstudiante"
+                                            style="width: 32px; height: 32px; line-height: 1;">
+                                        <i class="bi bi-camera-fill"></i>
+                                    </button>
+                                </div>
                                 <h3 class="h5 fw-bold text-dark mb-1"><%= escaparHtml(nombreMostrar) %></h3>
                                 <p class="small text-muted mb-3 text-break"><i class="bi bi-envelope me-1"></i><%= escaparHtml(usuario.getCorreo()) %></p>
+                            </div>
+                            <div class="propath-card-body pt-0">
                                 <div class="small text-secondary mb-2"><i class="bi bi-bank me-2 text-primary"></i><strong>Universidad:</strong> <%= (miEstudiante != null && miEstudiante.getUniversidad() != null && !miEstudiante.getUniversidad().isEmpty()) ? escaparHtml(miEstudiante.getUniversidad()) : "No especificada" %></div>
                                 <div class="small text-secondary mb-2"><i class="bi bi-mortarboard me-2 text-primary"></i><strong>Carrera:</strong> <%= (miEstudiante != null && miEstudiante.getCarrera() != null && !miEstudiante.getCarrera().isEmpty()) ? escaparHtml(miEstudiante.getCarrera()) : "No especificada" %></div>
                                 <div class="small text-secondary mb-2"><i class="bi bi-calendar3 me-2 text-primary"></i><strong>Ciclo Actual:</strong> <%= (miEstudiante != null && miEstudiante.getCiclo() > 0) ? miEstudiante.getCiclo() : 1 %>° ciclo</div>
                                 <div class="small text-secondary mb-3"><i class="bi bi-telephone me-2 text-primary"></i><strong>Teléfono:</strong> <%= (miEstudiante != null && miEstudiante.getTelefono() != null && !miEstudiante.getTelefono().isEmpty()) ? escaparHtml(miEstudiante.getTelefono()) : "No registrado" %></div>
-                                <button type="button" class="btn btn-sm btn-outline-primary w-100 rounded-pill fw-semibold"
-                                        data-bs-toggle="modal" data-bs-target="#modalEditarPerfilEstudiante">
-                                    <i class="bi bi-pencil-square me-1"></i>Actualizar Datos Académicos
-                                </button>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill flex-fill fw-semibold"
+                                            data-bs-toggle="modal" data-bs-target="#modalEditarPerfilEstudiante">
+                                        <i class="bi bi-pencil-square me-1"></i>Editar Perfil
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                                            data-bs-toggle="modal" data-bs-target="#modalFotoPerfilEstudiante" title="Gestionar Foto">
+                                        <i class="bi bi-person-bounding-box me-1"></i>Foto
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -586,46 +671,67 @@
                                 String modOfr = ofr.getModalidad() != null ? ofr.getModalidad().trim().toUpperCase() : "PRESENCIAL";
                                 String carOfr = ofr.getCarrera() != null ? ofr.getCarrera().trim() : "";
                             %>
-                            <div class="p-3 border rounded-3 bg-light bg-opacity-50 oferta-est-card"
+                            <div class="p-3 border rounded-3 bg-light bg-opacity-50 oferta-est-card d-flex flex-column justify-content-between"
                                  data-carrera="<%= escaparHtml(carOfr.toLowerCase()) %>"
                                  data-modalidad="<%= escaparHtml(modOfr) %>"
                                  data-texto="<%= escaparHtml((ofr.getTitulo() + " " + ofr.getEmpresa() + " " + carOfr + " " + ofr.getUbicacion() + " " + ofr.getDescripcion()).toLowerCase()) %>">
-                                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-                                    <div>
-                                        <span class="badge bg-primary-subtle text-primary mb-1"><%= escaparHtml(carOfr) %></span>
-                                        <h3 class="h6 fw-bold text-dark mb-1"><%= escaparHtml(ofr.getTitulo()) %></h3>
-                                        <div class="small text-muted">
-                                            <i class="bi bi-building me-1"></i><strong><%= ofr.getEmpresa() != null ? escaparHtml(ofr.getEmpresa()) : "Empresa Aliada" %></strong>
-                                        </div>
+                                <div>
+                                    <!-- FILA 1: Estado ACTIVA / CERRADA alineado a la derecha -->
+                                    <div class="w-100 d-flex justify-content-end mb-2">
+                                        <span class="badge-status badge-activo" style="white-space: nowrap;"><%= escaparHtml(ofr.getEstado()) %></span>
                                     </div>
-                                    <span class="badge-status badge-activo"><%= escaparHtml(ofr.getEstado()) %></span>
-                                </div>
 
-                                <% if (ofr.getDescripcion() != null && !ofr.getDescripcion().trim().isEmpty()) {
-                                    String desc = ofr.getDescripcion().trim();
-                                    String snippet = desc.length() > 170 ? desc.substring(0, 170) + "..." : desc;
-                                %>
-                                <p class="small text-secondary mb-2"><%= escaparHtml(snippet) %></p>
-                                <% } %>
+                                    <!-- FILA 2: Carreras en etiquetas independientes ocupando todo el ancho -->
+                                    <div class="w-100 d-flex flex-wrap gap-1 mb-2" style="min-width: 0;">
+                                        <% 
+                                            String[] carSplit = carOfr.split(",|;");
+                                            for (String cPart : carSplit) {
+                                                String cpTrim = cPart.trim();
+                                                if (!cpTrim.isEmpty()) {
+                                        %>
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.75rem; line-height: 1.25; overflow-wrap: anywhere; white-space: normal; text-align: left; max-width: 100%;">
+                                            <%= escaparHtml(cpTrim) %>
+                                        </span>
+                                        <%      }
+                                            } %>
+                                    </div>
 
-                                <div class="d-flex flex-wrap gap-2 mb-3">
-                                    <span class="offer-meta-chip"><i class="bi bi-laptop"></i><%= escaparHtml(modOfr) %></span>
-                                    <span class="offer-meta-chip"><i class="bi bi-people"></i><%= ofr.getVacantes() %> vacante(s)</span>
-                                    <% if (ofr.getUbicacion() != null && !ofr.getUbicacion().trim().isEmpty()) { %>
-                                    <span class="offer-meta-chip"><i class="bi bi-geo-alt"></i><%= escaparHtml(ofr.getUbicacion()) %></span>
-                                    <% } %>
-                                    <% if (ofr.getRemuneracion() != null && !ofr.getRemuneracion().trim().isEmpty()) {
-                                        String remTxt = ofr.getRemuneracion().trim();
-                                        String remMostrar = remTxt.toUpperCase().startsWith("S/") ? remTxt : "S/ " + remTxt;
+                                    <!-- FILA 3: Nombre de la oferta (debajo de todas las carreras) -->
+                                    <h3 class="h6 fw-bold text-dark mb-1" style="overflow-wrap: anywhere; word-break: break-word;"><%= escaparHtml(ofr.getTitulo()) %></h3>
+
+                                    <!-- FILA 4: Empresa y demás información -->
+                                    <div class="small text-muted mb-2" style="overflow-wrap: anywhere;">
+                                        <i class="bi bi-building me-1 text-primary"></i><strong><%= ofr.getEmpresa() != null ? escaparHtml(ofr.getEmpresa()) : "Empresa Aliada" %></strong>
+                                    </div>
+
+                                    <% if (ofr.getDescripcion() != null && !ofr.getDescripcion().trim().isEmpty()) {
+                                        String desc = ofr.getDescripcion().trim();
+                                        String snippet = desc.length() > 170 ? desc.substring(0, 170) + "..." : desc;
                                     %>
-                                    <span class="offer-meta-chip"><i class="bi bi-cash-stack"></i><%= escaparHtml(remMostrar) %></span>
+                                    <p class="small text-secondary mb-2" style="overflow-wrap: anywhere;"><%= escaparHtml(snippet) %></p>
                                     <% } %>
-                                    <span class="offer-meta-chip"><i class="bi bi-calendar-x"></i>Cierra: <%= escaparHtml(ofr.getFechaLimite()) %></span>
                                 </div>
 
-                                <div class="d-flex justify-content-between align-items-center pt-2 border-top flex-wrap gap-2">
-                                    <span class="small text-muted">Publicado: <%= escaparHtml(ofr.getFechaPublicacion()) %></span>
-                                    <div class="d-flex align-items-center gap-2">
+                                <!-- FILA 5: Modalidad, vacantes y botón Postular / Detalle -->
+                                <div>
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
+                                        <span class="offer-meta-chip"><i class="bi bi-laptop"></i><%= escaparHtml(modOfr) %></span>
+                                        <span class="offer-meta-chip"><i class="bi bi-people"></i><%= ofr.getVacantes() %> vacante(s)</span>
+                                        <% if (ofr.getUbicacion() != null && !ofr.getUbicacion().trim().isEmpty()) { %>
+                                        <span class="offer-meta-chip"><i class="bi bi-geo-alt"></i><%= escaparHtml(ofr.getUbicacion()) %></span>
+                                        <% } %>
+                                        <% if (ofr.getRemuneracion() != null && !ofr.getRemuneracion().trim().isEmpty()) {
+                                            String remTxt = ofr.getRemuneracion().trim();
+                                            String remMostrar = remTxt.toUpperCase().startsWith("S/") ? remTxt : "S/ " + remTxt;
+                                        %>
+                                        <span class="offer-meta-chip"><i class="bi bi-cash-stack"></i><%= escaparHtml(remMostrar) %></span>
+                                        <% } %>
+                                        <span class="offer-meta-chip"><i class="bi bi-calendar-x"></i>Cierra: <%= escaparHtml(ofr.getFechaLimite()) %></span>
+                                    </div>
+
+                                    <div class="d-flex justify-content-between align-items-center pt-2 border-top flex-wrap gap-2">
+                                        <span class="small text-muted">Publicado: <%= escaparHtml(ofr.getFechaPublicacion()) %></span>
+                                        <div class="d-flex align-items-center gap-2">
                                         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3"
                                                 data-id="<%= ofr.getId() %>"
                                                 data-titulo="<%= escaparHtml(ofr.getTitulo()) %>"
@@ -731,8 +837,21 @@
                                     <span class="badge-status <%= badgeEstadoPostulacion(estPost) %>"><%= labelEstadoPostulacion(estPost) %></span>
                                 </div>
 
-                                <!-- Indicador Visual de Progreso -->
+                                <!-- Indicador Visual de Progreso (Orden: 1. Postulado > 2. En Revisión > 3. Seleccionado > 4. Entrevista | o No Seleccionado) -->
                                 <div class="step-pipeline my-2">
+                                    <% if (esRechazado) { %>
+                                    <span class="step-pipeline-node done">
+                                        <i class="bi bi-send-fill"></i>1. Postulado
+                                    </span>
+                                    <i class="bi bi-chevron-right small text-muted"></i>
+                                    <span class="step-pipeline-node done">
+                                        <i class="bi bi-hourglass-split"></i>2. En Revisión
+                                    </span>
+                                    <i class="bi bi-chevron-right small text-muted"></i>
+                                    <span class="step-pipeline-node rejected">
+                                        <i class="bi bi-x-circle-fill"></i>No Seleccionado
+                                    </span>
+                                    <% } else { %>
                                     <span class="step-pipeline-node <%= esPostulado ? "current" : "done" %>">
                                         <i class="bi bi-send-fill"></i>1. Postulado
                                     </span>
@@ -741,13 +860,15 @@
                                         <i class="bi bi-hourglass-split"></i>2. En Revisión
                                     </span>
                                     <i class="bi bi-chevron-right small text-muted"></i>
-                                    <% if (esRechazado) { %>
-                                    <span class="step-pipeline-node rejected">
-                                        <i class="bi bi-x-circle-fill"></i>3. No Seleccionado
-                                    </span>
-                                    <% } else { %>
-                                    <span class="step-pipeline-node <%= esSeleccionado ? "current" : "" %>">
+                                    <span class="step-pipeline-node <%= esSeleccionado && !post.isTieneEntrevista() ? "current fw-bold" : (esSeleccionado && post.isTieneEntrevista() ? "done" : "") %>">
                                         <i class="bi bi-check-circle-fill"></i>3. Seleccionado
+                                    </span>
+                                    <i class="bi bi-chevron-right small text-muted"></i>
+                                    <span class="step-pipeline-node <%= esSeleccionado && post.isTieneEntrevista() ? "interview fw-bold" : "" %>">
+                                        <i class="bi bi-calendar-check-fill"></i>4. Entrevista
+                                        <% if (esSeleccionado && post.isTieneEntrevista() && post.getFechaEntrevista() != null && !post.getFechaEntrevista().isEmpty()) { %>
+                                            (<%= escaparHtml(post.getFechaEntrevista()) %>)
+                                        <% } %>
                                     </span>
                                     <% } %>
                                 </div>
@@ -760,8 +881,21 @@
                                                 data-empresa="<%= escaparHtml(post.getEmpresa()) %>"
                                                 data-fecha="<%= escaparHtml(post.getFechaPostulacion()) %>"
                                                 data-estado="<%= escaparHtml(estPost) %>"
+                                                data-tiene-entrevista="<%= post.isTieneEntrevista() %>"
+                                                data-fecha-entrevista="<%= escaparHtml(post.getFechaEntrevista() != null ? post.getFechaEntrevista() : "") %>"
+                                                data-motivo="<%= escaparHtml(post.getMotivoRechazo() != null ? post.getMotivoRechazo() : "") %>"
                                                 onclick="verDetallePostulacionEstudiante(this)">
                                             <i class="bi bi-eye me-1"></i>Ver respuestas
+                                        </button>
+
+                                        <!-- Botón de Chat con la Empresa -->
+                                        <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3"
+                                                data-id-postulacion="<%= post.getId() %>"
+                                                data-empresa="<%= escaparHtml(post.getEmpresa()) %>"
+                                                data-oferta="<%= escaparHtml(post.getOferta()) %>"
+                                                data-estado="<%= escaparHtml(estPost) %>"
+                                                onclick="abrirChatPostulacionEstudiante(this)">
+                                            <i class="bi bi-chat-dots-fill me-1 text-primary"></i>Mensajes
                                         </button>
 
                                         <% if (esPostulado) { %>
@@ -806,7 +940,9 @@
                                 <% if (esSeleccionado) {
                                     List<Entrevista> entPost = new ArrayList<>();
                                     for (Entrevista en : misEntrevistas) {
-                                        if (en.getIdPostulacion() == post.getId()) entPost.add(en);
+                                        if (en.getIdPostulacion() == post.getId() && !"CANCELADA".equalsIgnoreCase(en.getEstado())) {
+                                            entPost.add(en);
+                                        }
                                     }
                                     if (entPost.isEmpty()) {
                                 %>
@@ -1192,6 +1328,14 @@
                     <div class="col-sm-6"><div class="detail-label">Fecha de Postulación</div><div class="detail-value" id="estPostFecha">—</div></div>
                     <div class="col-sm-6"><div class="detail-label">Estado</div><span id="estPostEstado" class="badge-status badge-activo">—</span></div>
                 </div>
+                <div class="border-top pt-3 mb-3">
+                    <div class="detail-label mb-2 fw-semibold text-secondary">Línea de Proceso de Selección:</div>
+                    <div id="estPostPipeline" class="step-pipeline"></div>
+                </div>
+                <div id="estPostRechazoBox" class="alert alert-danger py-2 px-3 small mb-3" style="display:none;">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i><strong>Motivo de evaluación:</strong>
+                    <span id="estPostMotivoTxt"></span>
+                </div>
                 <div class="border-top pt-3">
                     <h3 class="h6 fw-bold text-dark mb-3"><i class="bi bi-card-checklist me-1 text-primary"></i>Respuestas Registradas (12 Preguntas)</h3>
                     <div id="estPostRespuestas" class="d-flex flex-column gap-2" style="max-height:400px; overflow-y:auto;"></div>
@@ -1288,7 +1432,118 @@
     </div>
 </div>
 
-<!-- Modal Subir Documento Complementario -->
+<!-- Modal Gestión de Fotografía de Perfil PNG (Mejora 6) -->
+<div class="modal fade" id="modalFotoPerfilEstudiante" tabindex="-1" aria-labelledby="modalFotoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content modal-content-propath shadow border-0 rounded-4 overflow-hidden">
+            <div class="modal-header modal-header-propath d-flex justify-content-between align-items-center">
+                <h5 class="modal-title h6 mb-0" id="modalFotoLabel"><i class="bi bi-camera-fill me-2 text-primary"></i>Fotografía de Perfil</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="formSubirFotoPerfil" action="${pageContext.request.contextPath}/estudiante/foto" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="accion" value="subirFoto">
+                <div class="modal-body modal-body-propath p-4">
+                    <p class="small text-muted mb-3">Sube una fotografía en formato <strong>PNG</strong>. Puedes arrastrarla, centrarla y acercarla o alejarla para ajustar tu rostro exactamente dentro del círculo de perfil.</p>
+
+                    <!-- Selector de archivo PNG -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Seleccionar imagen PNG (Máx 3 MB) *</label>
+                        <input type="file" class="form-control" id="inputFotoPng" name="archivoFotoPng" accept="image/png,.png" required onchange="manejarSeleccionFoto(this)">
+                    </div>
+
+                    <!-- Área de Recorte Interactivo (Oculta hasta seleccionar archivo) -->
+                    <div id="seccionEditorRecorte" class="d-none">
+                        <div class="row g-3 align-items-center mb-3">
+                            <!-- Visualizador interactivo de arrastre y zoom -->
+                            <div class="col-12 col-md-7 text-center">
+                                <label class="small fw-semibold text-muted d-block mb-1">
+                                    <i class="bi bi-arrows-move me-1"></i>Arrastra la imagen para posicionarla
+                                </label>
+                                <div class="mx-auto position-relative overflow-hidden shadow border border-2 border-primary rounded-circle"
+                                     id="canvasContainerCirculo"
+                                     style="width: 250px; height: 250px; background: #0f172a; cursor: grab; user-select: none; touch-action: none;">
+                                    <canvas id="canvasEditorFoto" width="250" height="250" class="w-100 h-100"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Controles de Ajuste y Vista Previa Real -->
+                            <div class="col-12 col-md-5">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <div class="text-center mb-3">
+                                        <label class="small fw-semibold text-muted d-block mb-2">Vista previa de perfil</label>
+                                        <div class="mx-auto rounded-circle overflow-hidden shadow-sm border border-2 border-primary"
+                                             style="width: 90px; height: 90px; background: #e2e8f0;">
+                                            <canvas id="canvasPreviewFotoFinal" width="90" height="90" class="w-100 h-100"></canvas>
+                                        </div>
+                                    </div>
+
+                                    <!-- Control de Zoom -->
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <label class="small fw-semibold text-secondary mb-0"><i class="bi bi-zoom-in me-1"></i>Zoom</label>
+                                            <span class="badge bg-secondary rounded-pill" id="labelZoomNivel">100%</span>
+                                        </div>
+                                        <input type="range" class="form-range" id="sliderZoomFoto" min="100" max="350" step="5" value="100" oninput="cambiarZoomFoto(this.value)">
+                                        <div class="d-flex justify-content-between small text-muted" style="font-size: 0.72rem;">
+                                            <span>Alejar (-)</span>
+                                            <span>Acercar (+)</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Botones de Acción Rápida -->
+                                    <div class="d-flex gap-2">
+                                        <button type="button" class="btn btn-sm btn-outline-primary flex-fill rounded-pill" onclick="centrarFotoEnCirculo()">
+                                            <i class="bi bi-crosshair me-1"></i>Centrar
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary flex-fill rounded-pill" onclick="restablecerFotoEnCirculo()">
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i>Restablecer
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vista previa previa al subir archivo nuevo (si ya tiene foto en perfil) -->
+                    <div id="seccionFotoActualEstudiante" class="text-center py-2">
+                        <div class="mx-auto mb-2 position-relative overflow-hidden shadow-sm border border-3 border-primary rounded-circle"
+                             style="width: 130px; height: 130px; background-color: #f1f5f9;">
+                            <% if (miEstudiante != null && miEstudiante.getFotoPerfil() != null && !miEstudiante.getFotoPerfil().trim().isEmpty()) { %>
+                            <img id="imgFotoActualPreview" src="${pageContext.request.contextPath}/estudiante/foto?id=<%= miEstudiante.getId() %>"
+                                 alt="Foto actual" class="w-100 h-100 object-fit-cover">
+                            <% } else { %>
+                            <div id="avatarFallback" class="w-100 h-100 bg-dark text-white d-flex align-items-center justify-content-center fs-1">
+                                <i class="bi bi-person-fill"></i>
+                            </div>
+                            <% } %>
+                        </div>
+                        <span class="text-muted small">Fotografía actual registrada</span>
+                    </div>
+
+                </div>
+                <div class="modal-footer bg-light border-0 d-flex justify-content-between">
+                    <% if (miEstudiante != null && miEstudiante.getFotoPerfil() != null && !miEstudiante.getFotoPerfil().trim().isEmpty()) { %>
+                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3"
+                            onclick="mostrarModalConfirmacion('Eliminar Fotografía', '¿Seguro que deseas eliminar tu fotografía de perfil actual?', function(){ document.getElementById('formEliminarFoto').submit(); });">
+                        <i class="bi bi-trash me-1"></i>Eliminar foto
+                    </button>
+                    <% } else { %>
+                    <div></div>
+                    <% } %>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary rounded-pill px-4" id="btnGuardarFotoPerfil" onclick="procesarYEnviarFotoRecortada()">
+                            <i class="bi bi-cloud-arrow-up me-1"></i>Guardar Fotografía
+                        </button>
+                    </div>
+                </div>
+            </form>
+            <form id="formEliminarFoto" action="${pageContext.request.contextPath}/estudiante/foto" method="POST" style="display:none;">
+                <input type="hidden" name="accion" value="eliminarFoto">
+            </form>
+        </div>
+    </div>
+</div>
 <div class="modal fade" id="modalSubirDocumento" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content modal-content-propath">
@@ -1388,12 +1643,40 @@
                                    value="<%= escaparHtml((miEstudiante != null && miEstudiante.getApellido() != null && !miEstudiante.getApellido().isEmpty()) ? miEstudiante.getApellido() : usuario.getApellidos()) %>" required>
                         </div>
                         <div class="col-12">
-                            <label class="form-label small fw-semibold">Universidad *</label>
-                            <input type="text" class="form-control" name="universidad" value="<%= miEstudiante != null ? escaparHtml(miEstudiante.getUniversidad()) : "" %>" required>
+                            <label class="form-label small fw-semibold">Universidad / Institución *</label>
+                            <select class="form-select" name="universidad" required>
+                                <option value="">-- Selecciona Universidad --</option>
+                                <% 
+                                String miUni = (miEstudiante != null && miEstudiante.getUniversidad() != null) ? miEstudiante.getUniversidad() : "";
+                                boolean uniEncontrada = false;
+                                for (Universidad u : universidadesCatalogo) {
+                                    boolean sel = u.getNombre().equalsIgnoreCase(miUni) || (u.getSiglas() != null && u.getSiglas().equalsIgnoreCase(miUni));
+                                    if (sel) uniEncontrada = true;
+                                %>
+                                <option value="<%= u.getNombre() %>" <%= sel ? "selected" : "" %>><%= u.getNombre() %><%= u.getSiglas() != null && !u.getSiglas().isEmpty() ? " (" + u.getSiglas() + ")" : "" %></option>
+                                <% } %>
+                                <% if (!uniEncontrada && !miUni.isEmpty()) { %>
+                                <option value="<%= escaparHtml(miUni) %>" selected><%= escaparHtml(miUni) %> (Registrada previamente)</option>
+                                <% } %>
+                            </select>
                         </div>
                         <div class="col-sm-8">
                             <label class="form-label small fw-semibold">Carrera Profesional *</label>
-                            <input type="text" class="form-control" name="carrera" value="<%= miEstudiante != null ? escaparHtml(miEstudiante.getCarrera()) : "" %>" required>
+                            <select class="form-select" name="carrera" required>
+                                <option value="">-- Selecciona Carrera --</option>
+                                <% 
+                                String miCar = (miEstudiante != null && miEstudiante.getCarrera() != null) ? miEstudiante.getCarrera() : "";
+                                boolean carEncontrada = false;
+                                for (Carrera c : carrerasCatalogo) {
+                                    boolean sel = c.getNombre().equalsIgnoreCase(miCar);
+                                    if (sel) carEncontrada = true;
+                                %>
+                                <option value="<%= c.getNombre() %>" <%= sel ? "selected" : "" %>><%= c.getNombre() %></option>
+                                <% } %>
+                                <% if (!carEncontrada && !miCar.isEmpty()) { %>
+                                <option value="<%= escaparHtml(miCar) %>" selected><%= escaparHtml(miCar) %> (Registrada previamente)</option>
+                                <% } %>
+                            </select>
                         </div>
                         <div class="col-sm-4">
                             <label class="form-label small fw-semibold">Ciclo Actual *</label>
@@ -1468,6 +1751,54 @@
             </div>
             <div class="modal-footer bg-light border-0">
                 <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Chat de Postulación con la Empresa -->
+<div class="modal fade" id="modalChatPostulacionEstudiante" tabindex="-1" aria-labelledby="modalChatPostEstudianteLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-content-propath">
+            <div class="modal-header modal-header-propath d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="modal-title h6 mb-0" id="modalChatPostEstudianteLabel">
+                        <i class="bi bi-chat-dots-fill me-2 text-primary"></i>Conversación con <span id="chatPostEstEmpresaNombre" class="fw-bold"></span>
+                    </h5>
+                    <div class="small text-muted" id="chatPostEstOfertaTitulo"></div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge rounded-pill" id="chatPostEstEstadoBadge">—</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+            </div>
+            <div class="modal-body p-0">
+                <!-- Banner informativo o de bloqueo -->
+                <div id="chatPostEstAlertaRegla" class="alert alert-info border-0 rounded-0 m-0 py-2 px-3 small d-none">
+                    <i class="bi bi-info-circle me-1"></i><span id="chatPostEstAlertaTexto"></span>
+                </div>
+
+                <!-- Historial de Mensajes -->
+                <div id="chatPostEstMensajesContainer" class="p-3 overflow-auto" style="min-height: 320px; max-height: 420px; background-color: #f8fafc;">
+                    <div class="text-center py-5 text-muted">
+                        <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+                        <div>Cargando mensajes...</div>
+                    </div>
+                </div>
+
+                <!-- Formulario de Envío -->
+                <div class="p-3 border-top bg-white">
+                    <form id="formChatPostulacionEstudiante" onsubmit="enviarMensajeChatPostulacionEstudiante(event)">
+                        <input type="hidden" id="chatPostEstIdPostulacion" value="">
+                        <div class="input-group">
+                            <textarea class="form-control" id="chatPostEstInputMensaje" rows="1" maxlength="2000"
+                                      placeholder="Escribe una respuesta o consulta para la empresa..." required></textarea>
+                            <button class="btn btn-primary px-4 fw-semibold" type="submit" id="btnChatPostEstEnviar">
+                                <i class="bi bi-send-fill me-1"></i>Enviar
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
@@ -1820,6 +2151,9 @@ async function verDetallePostulacionEstudiante(btn) {
     const empresa = btn.getAttribute('data-empresa') || '—';
     const fecha = btn.getAttribute('data-fecha') || '—';
     const estado = btn.getAttribute('data-estado') || '—';
+    const tieneEntrevista = btn.getAttribute('data-tiene-entrevista') === 'true';
+    const fechaEntrevista = btn.getAttribute('data-fecha-entrevista') || '';
+    const motivo = btn.getAttribute('data-motivo') || '';
 
     document.getElementById('estPostOferta').textContent = oferta;
     document.getElementById('estPostEmpresa').textContent = empresa;
@@ -1829,6 +2163,46 @@ async function verDetallePostulacionEstudiante(btn) {
     const estNorm = estado.toUpperCase();
     badge.textContent = estNorm.replace('_', ' ');
     badge.className = 'badge-status ' + (estNorm === 'SELECCIONADO' ? 'badge-seleccionado' : (estNorm === 'NO_SELECCIONADO' ? 'badge-bloqueado' : (estNorm === 'EN_REVISION' ? 'badge-en-revision' : 'badge-postulado')));
+
+    // Renderizar línea de tiempo dinámica en el modal (1. Postulado > 2. En Revisión > 3. Seleccionado > 4. Entrevista | No Seleccionado)
+    const pContainer = document.getElementById('estPostPipeline');
+    if (pContainer) {
+        const esPostulado = estNorm === 'POSTULADO';
+        const esEnRevision = estNorm === 'EN_REVISION';
+        const esSeleccionado = estNorm === 'SELECCIONADO';
+        const esRechazado = estNorm === 'NO_SELECCIONADO';
+
+        let html = '';
+        if (esRechazado) {
+            html += '<span class="step-pipeline-node done"><i class="bi bi-send-fill"></i>1. Postulado</span>';
+            html += '<i class="bi bi-chevron-right small text-muted"></i>';
+            html += '<span class="step-pipeline-node done"><i class="bi bi-hourglass-split"></i>2. En Revisión</span>';
+            html += '<i class="bi bi-chevron-right small text-muted"></i>';
+            html += '<span class="step-pipeline-node rejected"><i class="bi bi-x-circle-fill"></i>No Seleccionado</span>';
+        } else {
+            html += '<span class="step-pipeline-node ' + (esPostulado ? 'current' : 'done') + '"><i class="bi bi-send-fill"></i>1. Postulado</span>';
+            html += '<i class="bi bi-chevron-right small text-muted"></i>';
+            html += '<span class="step-pipeline-node ' + (esEnRevision ? 'current' : (esSeleccionado ? 'done' : '')) + '"><i class="bi bi-hourglass-split"></i>2. En Revisión</span>';
+            html += '<i class="bi bi-chevron-right small text-muted"></i>';
+            const clsSel = esSeleccionado && !tieneEntrevista ? 'current fw-bold' : (esSeleccionado && tieneEntrevista ? 'done' : '');
+            html += '<span class="step-pipeline-node ' + clsSel + '"><i class="bi bi-check-circle-fill"></i>3. Seleccionado</span>';
+            html += '<i class="bi bi-chevron-right small text-muted"></i>';
+            const clsEnt = esSeleccionado && tieneEntrevista ? 'interview fw-bold' : '';
+            html += '<span class="step-pipeline-node ' + clsEnt + '"><i class="bi bi-calendar-check-fill"></i>4. Entrevista' + (esSeleccionado && tieneEntrevista && fechaEntrevista ? ' (' + fechaEntrevista + ')' : '') + '</span>';
+        }
+        pContainer.innerHTML = html;
+    }
+
+    const boxMotivo = document.getElementById('estPostRechazoBox');
+    const txtMotivo = document.getElementById('estPostMotivoTxt');
+    if (boxMotivo && txtMotivo) {
+        if (estNorm === 'NO_SELECCIONADO' && motivo) {
+            txtMotivo.textContent = ' ' + motivo;
+            boxMotivo.style.display = 'block';
+        } else {
+            boxMotivo.style.display = 'none';
+        }
+    }
 
     const contenedor = document.getElementById('estPostRespuestas');
     contenedor.innerHTML = '<div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div><span>Cargando respuestas...</span></div>';
@@ -2001,6 +2375,449 @@ function postularDesdeDetalle() {
     window.bootstrap.Modal.getOrCreateInstance(detModal).hide();
 }
 
+// =========================================================================
+// EDITOR DE RECORTE, ZOOM Y POSICIONAMIENTO DE FOTOGRAFÍA (CANVAS)
+// =========================================================================
+let editorFotoImg = null;
+let editorFotoZoom = 1.0;
+let editorFotoOffset = { x: 0, y: 0 };
+let editorFotoArrastrando = false;
+let editorFotoInicioDrag = { x: 0, y: 0 };
+let editorFotoBaseDimensiones = { w: 0, h: 0 };
+
+function manejarSeleccionFoto(input) {
+    if (!input || !input.files || input.files.length === 0) return;
+    const file = input.files[0];
+    if (!file.name.toLowerCase().endsWith('.png') && file.type !== 'image/png') {
+        alert('Por favor selecciona únicamente una imagen con formato PNG (.png).');
+        input.value = '';
+        return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+        alert('La fotografía no debe superar los 3 MB.');
+        input.value = '';
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+            editorFotoImg = img;
+            document.getElementById('seccionEditorRecorte').classList.remove('d-none');
+            const secActual = document.getElementById('seccionFotoActualEstudiante');
+            if (secActual) secActual.classList.add('d-none');
+
+            // Inicializar dimensiones base (cubrir contenedor circular de 250x250)
+            const targetDim = 250;
+            const aspect = img.width / img.height;
+            if (aspect >= 1) {
+                // Imagen horizontal
+                editorFotoBaseDimensiones.h = targetDim;
+                editorFotoBaseDimensiones.w = targetDim * aspect;
+            } else {
+                // Imagen vertical
+                editorFotoBaseDimensiones.w = targetDim;
+                editorFotoBaseDimensiones.h = targetDim / aspect;
+            }
+
+            restablecerFotoEnCirculo();
+            inicializarEventosCanvasDrag();
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function inicializarEventosCanvasDrag() {
+    const contenedor = document.getElementById('canvasContainerCirculo');
+    if (!contenedor || contenedor.dataset.eventosIniciados === 'true') return;
+    contenedor.dataset.eventosIniciados = 'true';
+
+    contenedor.addEventListener('mousedown', function(e) {
+        editorFotoArrastrando = true;
+        editorFotoInicioDrag = { x: e.clientX - editorFotoOffset.x, y: e.clientY - editorFotoOffset.y };
+        contenedor.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('mousemove', function(e) {
+        if (!editorFotoArrastrando) return;
+        editorFotoOffset.x = e.clientX - editorFotoInicioDrag.x;
+        editorFotoOffset.y = e.clientY - editorFotoInicioDrag.y;
+        limitarYRedibujarFoto();
+    });
+
+    window.addEventListener('mouseup', function() {
+        if (editorFotoArrastrando) {
+            editorFotoArrastrando = false;
+            contenedor.style.cursor = 'grab';
+        }
+    });
+
+    // Soporte para pantallas táctiles (móviles/tablets)
+    contenedor.addEventListener('touchstart', function(e) {
+        if (e.touches.length === 1) {
+            editorFotoArrastrando = true;
+            editorFotoInicioDrag = { x: e.touches[0].clientX - editorFotoOffset.x, y: e.touches[0].clientY - editorFotoOffset.y };
+        }
+    }, { passive: false });
+
+    window.addEventListener('touchmove', function(e) {
+        if (!editorFotoArrastrando || e.touches.length !== 1) return;
+        editorFotoOffset.x = e.touches[0].clientX - editorFotoInicioDrag.x;
+        editorFotoOffset.y = e.touches[0].clientY - editorFotoInicioDrag.y;
+        limitarYRedibujarFoto();
+    }, { passive: false });
+
+    window.addEventListener('touchend', function() {
+        editorFotoArrastrando = false;
+    });
+
+    // Zoom con rueda del ratón
+    contenedor.addEventListener('wheel', function(e) {
+        e.preventDefault();
+        const slider = document.getElementById('sliderZoomFoto');
+        let nuevoVal = parseInt(slider.value) + (e.deltaY < 0 ? 10 : -10);
+        if (nuevoVal < 100) nuevoVal = 100;
+        if (nuevoVal > 350) nuevoVal = 350;
+        slider.value = nuevoVal;
+        cambiarZoomFoto(nuevoVal);
+    }, { passive: false });
+}
+
+function cambiarZoomFoto(val) {
+    editorFotoZoom = parseInt(val) / 100;
+    document.getElementById('labelZoomNivel').textContent = val + '%';
+    limitarYRedibujarFoto();
+}
+
+function centrarFotoEnCirculo() {
+    const dim = 250;
+    const curW = editorFotoBaseDimensiones.w * editorFotoZoom;
+    const curH = editorFotoBaseDimensiones.h * editorFotoZoom;
+    editorFotoOffset.x = (dim - curW) / 2;
+    editorFotoOffset.y = (dim - curH) / 2;
+    redibujarFotoEnCanvas();
+}
+
+function restablecerFotoEnCirculo() {
+    editorFotoZoom = 1.0;
+    document.getElementById('sliderZoomFoto').value = 100;
+    document.getElementById('labelZoomNivel').textContent = '100%';
+    centrarFotoEnCirculo();
+}
+
+function limitarYRedibujarFoto() {
+    // Evitar que la imagen deje espacios negros fuera del círculo
+    const dim = 250;
+    const curW = editorFotoBaseDimensiones.w * editorFotoZoom;
+    const curH = editorFotoBaseDimensiones.h * editorFotoZoom;
+
+    // Límites para que la imagen cubra completamente la ventana de 250x250
+    if (editorFotoOffset.x > 0) editorFotoOffset.x = 0;
+    if (editorFotoOffset.x + curW < dim) editorFotoOffset.x = dim - curW;
+    if (editorFotoOffset.y > 0) editorFotoOffset.y = 0;
+    if (editorFotoOffset.y + curH < dim) editorFotoOffset.y = dim - curH;
+
+    redibujarFotoEnCanvas();
+}
+
+function redibujarFotoEnCanvas() {
+    if (!editorFotoImg) return;
+    const canvas = document.getElementById('canvasEditorFoto');
+    const ctx = canvas.getContext('2d');
+    const dim = 250;
+
+    ctx.clearRect(0, 0, dim, dim);
+
+    const curW = editorFotoBaseDimensiones.w * editorFotoZoom;
+    const curH = editorFotoBaseDimensiones.h * editorFotoZoom;
+
+    ctx.drawImage(editorFotoImg, editorFotoOffset.x, editorFotoOffset.y, curW, curH);
+
+    // Actualizar también la pequeña miniatura de vista previa (90x90)
+    const prevCanvas = document.getElementById('canvasPreviewFotoFinal');
+    if (prevCanvas) {
+        const prevCtx = prevCanvas.getContext('2d');
+        prevCtx.clearRect(0, 0, 90, 90);
+        prevCtx.drawImage(canvas, 0, 0, 90, 90);
+    }
+}
+
+function procesarYEnviarFotoRecortada() {
+    if (!editorFotoImg) {
+        document.getElementById('formSubirFotoPerfil').submit();
+        return;
+    }
+
+    const btn = document.getElementById('btnGuardarFotoPerfil');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Procesando...';
+
+    // Generar un canvas de salida en alta resolución (400x400) respetando exactamente el recorte
+    const outCanvas = document.createElement('canvas');
+    const outDim = 400;
+    outCanvas.width = outDim;
+    outCanvas.height = outDim;
+    const outCtx = outCanvas.getContext('2d');
+
+    const factor = outDim / 250;
+    const outW = (editorFotoBaseDimensiones.w * editorFotoZoom) * factor;
+    const outH = (editorFotoBaseDimensiones.h * editorFotoZoom) * factor;
+    const outX = editorFotoOffset.x * factor;
+    const outY = editorFotoOffset.y * factor;
+
+    outCtx.drawImage(editorFotoImg, outX, outY, outW, outH);
+
+    outCanvas.toBlob(function(blob) {
+        if (!blob) {
+            alert('Error al generar la imagen recortada.');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-cloud-arrow-up me-1"></i>Guardar Fotografía';
+            return;
+        }
+
+        if (blob.size > 3 * 1024 * 1024) {
+            alert('La imagen procesada supera los 3 MB.');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-cloud-arrow-up me-1"></i>Guardar Fotografía';
+            return;
+        }
+
+        // Crear objeto FormData para subir mediante fetch manteniendo compatibilidad
+        const formData = new FormData();
+        formData.append('accion', 'subirFoto');
+        formData.append('archivoFotoPng', blob, 'foto_perfil.png');
+
+        fetch('${pageContext.request.contextPath}/estudiante/foto', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (response.redirected) {
+                window.location.href = response.url;
+            } else {
+                window.location.href = '${pageContext.request.contextPath}/estudiante/dashboard.jsp?exito=foto_guardada';
+            }
+        })
+        .catch(() => {
+            alert('Error de red al subir la fotografía.');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-cloud-arrow-up me-1"></i>Guardar Fotografía';
+        });
+    }, 'image/png');
+}
+
+// =========================================================================
+// CHAT DE POSTULACIÓN CON LA EMPRESA (ESTUDIANTE)
+// =========================================================================
+let intervalPollChatPostEst = null;
+let peticionEnCursoChatEst = false;
+
+function abrirChatPostulacionEstudiante(btn) {
+    const idPost = btn.dataset.idPostulacion;
+    const empresa = btn.dataset.empresa;
+    const oferta = btn.dataset.oferta;
+    const estado = btn.dataset.estado;
+
+    document.getElementById('chatPostEstIdPostulacion').value = idPost;
+    document.getElementById('chatPostEstEmpresaNombre').textContent = empresa;
+    document.getElementById('chatPostEstOfertaTitulo').textContent = 'Convocatoria: ' + oferta;
+
+    const badge = document.getElementById('chatPostEstEstadoBadge');
+    badge.textContent = estado;
+    badge.className = 'badge rounded-pill ' + (estado === 'POSTULADO' ? 'bg-primary' : (estado === 'EN_REVISION' ? 'bg-warning text-dark' : (estado === 'SELECCIONADO' ? 'bg-success' : 'bg-danger')));
+
+    document.getElementById('chatPostEstInputMensaje').value = '';
+
+    const cont = document.getElementById('chatPostEstMensajesContainer');
+    cont.innerHTML = '<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div><div>Cargando mensajes...</div></div>';
+
+    detenerPollChatPostEst();
+    cargarMensajesChatPostulacionEstudiante(idPost, false);
+
+    const modalEl = document.getElementById('modalChatPostulacionEstudiante');
+    modalEl.removeEventListener('hidden.bs.modal', detenerPollChatPostEst);
+    modalEl.addEventListener('hidden.bs.modal', detenerPollChatPostEst, { once: true });
+
+    window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+    intervalPollChatPostEst = setInterval(() => {
+        cargarMensajesChatPostulacionEstudiante(idPost, true);
+    }, 4000);
+}
+
+function detenerPollChatPostEst() {
+    if (intervalPollChatPostEst) {
+        clearInterval(intervalPollChatPostEst);
+        intervalPollChatPostEst = null;
+    }
+    peticionEnCursoChatEst = false;
+}
+
+async function cargarMensajesChatPostulacionEstudiante(idPostulacion, esPoll = false) {
+    if (peticionEnCursoChatEst && esPoll) return;
+    peticionEnCursoChatEst = true;
+
+    try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+        const resp = await fetch('${pageContext.request.contextPath}/chat?accion=mensajesPostulacion&idPostulacion=' + encodeURIComponent(idPostulacion), {
+            signal: controller.signal,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        clearTimeout(timeoutId);
+
+        if (resp.status === 401) {
+            detenerPollChatPostEst();
+            const cont = document.getElementById('chatPostEstMensajesContainer');
+            cont.innerHTML = '<div class="text-center py-5 text-danger"><i class="bi bi-shield-lock fs-1 d-block mb-2"></i><strong>Tu sesión ha expirado.</strong><p class="small text-muted mb-3">Por seguridad, debes volver a iniciar sesión.</p><a href="${pageContext.request.contextPath}/login.jsp" class="btn btn-sm btn-primary rounded-pill px-4">Ir a Iniciar Sesión</a></div>';
+            return;
+        }
+
+        if (!resp.ok) {
+            if (!esPoll) {
+                const cont = document.getElementById('chatPostEstMensajesContainer');
+                cont.innerHTML = '<div class="text-center py-5 text-muted"><i class="bi bi-exclamation-circle text-warning fs-1 d-block mb-2"></i>No fue posible cargar el historial de mensajes.<div class="mt-2"><button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="cargarMensajesChatPostulacionEstudiante(' + idPostulacion + ', false)"><i class="bi bi-arrow-clockwise me-1"></i>Reintentar</button></div></div>';
+            }
+            return;
+        }
+
+        const data = await resp.json();
+        if (!data.exito) {
+            if (!esPoll) {
+                const cont = document.getElementById('chatPostEstMensajesContainer');
+                cont.innerHTML = '<div class="text-center py-5 text-muted"><i class="bi bi-exclamation-triangle text-warning fs-1 d-block mb-2"></i>' + escapeHtmlJsEst(data.error || 'Error al obtener mensajes.') + '<div class="mt-2"><button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="cargarMensajesChatPostulacionEstudiante(' + idPostulacion + ', false)">Reintentar</button></div></div>';
+            }
+            return;
+        }
+
+        const cont = document.getElementById('chatPostEstMensajesContainer');
+        const alerta = document.getElementById('chatPostEstAlertaRegla');
+        const alertaTxt = document.getElementById('chatPostEstAlertaTexto');
+        const input = document.getElementById('chatPostEstInputMensaje');
+        const btnEnviar = document.getElementById('btnChatPostEstEnviar');
+
+        if (!data.puedeEnviar) {
+            input.disabled = true;
+            btnEnviar.disabled = true;
+            alerta.classList.remove('d-none');
+            alerta.className = 'alert alert-warning border-0 rounded-0 m-0 py-2 px-3 small';
+            alertaTxt.textContent = data.motivoBloqueo || 'El envío de mensajes se encuentra deshabilitado para esta postulación.';
+        } else {
+            input.disabled = false;
+            btnEnviar.disabled = false;
+            alerta.classList.add('d-none');
+        }
+
+        if (data.mensajes.length === 0) {
+            cont.innerHTML = '<div class="text-center py-5 text-muted"><i class="bi bi-chat-dots fs-1 d-block mb-2 text-secondary opacity-50"></i>Aún no hay mensajes en esta postulación. Cuando la empresa te contacte, podrás responderle aquí.</div>';
+            return;
+        }
+
+        let html = '<div class="d-flex flex-column gap-3">';
+        data.mensajes.forEach(m => {
+            const esMio = (m.remitenteTipo === 'ESTUDIANTE');
+            const alignClass = esMio ? 'align-self-end text-end' : 'align-self-start text-start';
+            const bgClass = esMio ? 'bg-primary text-white' : 'bg-white text-dark border shadow-sm';
+            const hora = m.fechaEnvio ? m.fechaEnvio.substring(11, 16) : '';
+            const fecha = m.fechaEnvio ? m.fechaEnvio.substring(0, 10) : '';
+
+            html += '<div class="' + alignClass + '" style="max-width: 82%;">' +
+                '<div class="small fw-semibold mb-1 text-secondary">' + (esMio ? 'Tú' : escapeHtmlJsEst(m.nombreRemitente)) + '</div>' +
+                '<div class="p-3 rounded-4 ' + bgClass + ' text-start" style="white-space: pre-wrap; word-break: break-word;">' +
+                escapeHtmlJsEst(m.mensaje) +
+                '</div>' +
+                '<div class="text-muted" style="font-size: 0.72rem; margin-top: 2px;">' +
+                fecha + ' ' + hora + (esMio ? (m.leido ? ' &bull; <i class="bi bi-check2-all text-primary"></i> Leído por la empresa' : ' &bull; <i class="bi bi-check2"></i> Enviado') : '') +
+                '</div>' +
+                '</div>';
+        });
+        html += '</div>';
+
+        const scrollBottom = cont.scrollHeight - cont.scrollTop - cont.clientHeight < 80;
+        cont.innerHTML = html;
+        if (!esPoll || scrollBottom) {
+            cont.scrollTop = cont.scrollHeight;
+        }
+    } catch (e) {
+        if (!esPoll) {
+            const cont = document.getElementById('chatPostEstMensajesContainer');
+            cont.innerHTML = '<div class="text-center py-5 text-muted"><i class="bi bi-wifi-off text-warning fs-1 d-block mb-2"></i>Tiempo de espera agotado al conectar con el servidor.<div class="mt-2"><button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="cargarMensajesChatPostulacionEstudiante(' + idPostulacion + ', false)"><i class="bi bi-arrow-clockwise me-1"></i>Reintentar</button></div></div>';
+        }
+    } finally {
+        peticionEnCursoChatEst = false;
+    }
+}
+
+async function enviarMensajeChatPostulacionEstudiante(e) {
+    e.preventDefault();
+    const idPost = document.getElementById('chatPostEstIdPostulacion').value;
+    const input = document.getElementById('chatPostEstInputMensaje');
+    const msg = input.value.trim();
+    if (!msg) return;
+
+    const btn = document.getElementById('btnChatPostEstEnviar');
+    btn.disabled = true;
+    input.disabled = true;
+
+    try {
+        const formData = new URLSearchParams();
+        formData.append('accion', 'enviarPostulacion');
+        formData.append('idPostulacion', idPost);
+        formData.append('mensaje', msg);
+
+        const resp = await fetch('${pageContext.request.contextPath}/chat', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: formData.toString()
+        });
+
+        if (resp.status === 401) {
+            alert('Tu sesión ha expirado. Por favor vuelve a iniciar sesión.');
+            window.location.href = '${pageContext.request.contextPath}/login.jsp';
+            return;
+        }
+
+        const data = await resp.json();
+        if (data.exito) {
+            input.value = '';
+            await cargarMensajesChatPostulacionEstudiante(idPost, false);
+        } else {
+            alert(data.error || 'No fue posible enviar el mensaje.');
+            await cargarMensajesChatPostulacionEstudiante(idPost, false);
+        }
+    } catch (err) {
+        alert('Error de conexión al enviar el mensaje. Por favor reintenta.');
+    } finally {
+        btn.disabled = false;
+        input.disabled = false;
+        input.focus();
+    }
+}
+
+function escapeHtmlJsEst(text) {
+    if (!text) return '';
+    return text.replace(/&/g, "&amp;")
+               .replace(/</g, "&lt;")
+               .replace(/>/g, "&gt;")
+               .replace(/"/g, "&quot;")
+               .replace(/'/g, "&#039;");
+}
+
+window.abrirChatPostulacionEstudiante = abrirChatPostulacionEstudiante;
+window.enviarMensajeChatPostulacionEstudiante = enviarMensajeChatPostulacionEstudiante;
+window.manejarSeleccionFoto = manejarSeleccionFoto;
+window.cambiarZoomFoto = cambiarZoomFoto;
+window.centrarFotoEnCirculo = centrarFotoEnCirculo;
+window.restablecerFotoEnCirculo = restablecerFotoEnCirculo;
+window.procesarYEnviarFotoRecortada = procesarYEnviarFotoRecortada;
 window.cambiarSeccionEstudiante = cambiarSeccionEstudiante;
 window.filtrarOfertasEstudiante = filtrarOfertasEstudiante;
 window.limpiarFiltrosOfertas = limpiarFiltrosOfertas;

@@ -16,6 +16,7 @@ public class Estudiante implements Serializable {
     private int ciclo;
     private String telefono;
     private String cv;
+    private String fotoPerfil;
     private String estado;
     private String fechaRegistro;
 
@@ -148,6 +149,14 @@ public class Estudiante implements Serializable {
 
     public void setCv(String cv) {
         this.cv = cv;
+    }
+
+    public String getFotoPerfil() {
+        return fotoPerfil != null ? fotoPerfil : "";
+    }
+
+    public void setFotoPerfil(String fotoPerfil) {
+        this.fotoPerfil = fotoPerfil;
     }
 
     public String getEstado() {

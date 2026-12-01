@@ -118,10 +118,17 @@
                                     <tr>
                                         <td>
                                             <div class="d-flex align-items-center gap-2">
+                                                <% if (est.getFotoPerfil() != null && !est.getFotoPerfil().trim().isEmpty()) { %>
+                                                <img src="${pageContext.request.contextPath}/estudiante/foto?id=<%= est.getId() %>"
+                                                     alt="Foto de <%= est.getNombreCompleto() %>"
+                                                     class="rounded-circle object-fit-cover shadow-sm border border-2 border-primary"
+                                                     style="width: 36px; height: 36px;">
+                                                <% } else { %>
                                                 <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white shadow-sm <%= esActivo ? "avatar-bg-activo" : "avatar-bg-inactivo" %>"
                                                      style="width: 36px; height: 36px; font-size: 0.82rem;">
                                                     <%= inicialNombre %><%= inicialApellido %>
                                                 </div>
+                                                <% } %>
                                                 <span class="fw-semibold text-dark"><%= est.getNombreCompleto() %></span>
                                             </div>
                                         </td>
@@ -177,6 +184,7 @@
                                                         data-carrera="<%= HtmlUtil.escape(est.getCarrera()) %>"
                                                         data-ciclo="<%= est.getCiclo() %>"
                                                         data-telefono="<%= HtmlUtil.escape(est.getTelefono() != null ? est.getTelefono() : "") %>"
+                                                        data-foto="<%= HtmlUtil.escape(est.getFotoPerfil() != null ? est.getFotoPerfil() : "") %>"
                                                         data-cv="<%= HtmlUtil.escape(est.getCv() != null ? est.getCv() : "") %>"
                                                         data-estado="<%= HtmlUtil.escape(est.getEstado()) %>"
                                                         onclick="mostrarFichaEstudianteAdmin(this)">
@@ -242,6 +250,15 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
                     <div class="modal-body modal-body-propath">
+                        <div class="text-center mb-3">
+                            <div class="mx-auto rounded-circle overflow-hidden shadow-sm border border-2 border-primary position-relative d-block"
+                                 id="modalEstudianteFotoContainer" style="width: 84px; height: 84px; background-color: #f1f5f9;">
+                                <img id="modalEstudianteFotoImg" src="" alt="Foto de perfil" class="w-100 h-100 object-fit-cover rounded-circle d-none" style="object-position: center; display: block;">
+                                <div id="modalEstudianteAvatarFallback" class="w-100 h-100 rounded-circle bg-dark text-white d-flex align-items-center justify-content-center fs-2">
+                                    <i class="bi bi-person-fill"></i>
+                                </div>
+                            </div>
+                        </div>
                         <div class="row g-3">
                             <div class="col-12">
                                 <div class="detail-label">Nombre Completo</div>
@@ -425,8 +442,21 @@
                 const carrera = btn.getAttribute('data-carrera');
                 const ciclo = btn.getAttribute('data-ciclo');
                 const telefono = btn.getAttribute('data-telefono');
+                const foto = btn.getAttribute('data-foto');
                 const cv = btn.getAttribute('data-cv');
                 const estado = (btn.getAttribute('data-estado') || '').trim().toUpperCase();
+
+                const imgFoto = document.getElementById('modalEstudianteFotoImg');
+                const avatarFallback = document.getElementById('modalEstudianteAvatarFallback');
+                if (foto && foto.trim() !== '') {
+                    imgFoto.src = '${pageContext.request.contextPath}/estudiante/foto?id=' + id + '&v=' + new Date().getTime();
+                    imgFoto.classList.remove('d-none');
+                    avatarFallback.classList.add('d-none');
+                } else {
+                    imgFoto.src = '';
+                    imgFoto.classList.add('d-none');
+                    avatarFallback.classList.remove('d-none');
+                }
 
                 document.getElementById('modalEstudianteNombre').textContent = nombre || '—';
                 document.getElementById('modalEstudianteCorreo').textContent = correo || '—';

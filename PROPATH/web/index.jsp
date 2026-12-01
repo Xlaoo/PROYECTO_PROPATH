@@ -442,21 +442,43 @@
                     <% } else { 
                         for (OfertaPractica ofr : ofertasPublicas) {
                     %>
-                        <div class="col-12 col-md-6">
-                            <div class="opportunity-card p-4 bg-white rounded-4 border shadow-sm h-100">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
-                                    <div>
-                                        <span class="badge bg-primary-subtle text-primary mb-2"><%= ofr.getCarrera() != null ? ofr.getCarrera() : "General" %></span>
-                                        <h4 class="h5 fw-bold text-dark mb-1"><%= ofr.getTitulo() %></h4>
-                                        <div class="text-muted small">
-                                            <i class="bi bi-building me-1"></i> <%= ofr.getEmpresa() != null ? ofr.getEmpresa() : "Empresa Aliada" %>
-                                        </div>
+                        <div class="col-12 col-md-6 col-lg-6">
+                            <div class="opportunity-card p-4 bg-white rounded-4 border shadow-sm h-100 d-flex flex-column justify-content-between position-relative">
+                                <div>
+                                    <!-- FILA 1: Estado ACTIVA / CERRADA alineado a la derecha -->
+                                    <div class="w-100 d-flex justify-content-end mb-2">
+                                        <span class="badge-status badge-activo" style="white-space: nowrap;"><%= ofr.getEstado() != null ? ofr.getEstado() : "Activa" %></span>
                                     </div>
-                                    <span class="badge-status badge-activo"><%= ofr.getEstado() != null ? ofr.getEstado() : "Activa" %></span>
+
+                                    <!-- FILA 2: Carreras en etiquetas independientes ocupando todo el ancho -->
+                                    <div class="w-100 d-flex flex-wrap gap-1 mb-3" style="min-width: 0;">
+                                        <% 
+                                            String carrerasTexto = ofr.getCarrera() != null ? ofr.getCarrera() : "General";
+                                            String[] carrerasSeparadas = carrerasTexto.split(",|;");
+                                            for (String car : carrerasSeparadas) {
+                                                String cTrim = car.trim();
+                                                if (!cTrim.isEmpty()) {
+                                        %>
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.75rem; line-height: 1.25; overflow-wrap: anywhere; white-space: normal; text-align: left; max-width: 100%;">
+                                            <%= cTrim %>
+                                        </span>
+                                        <%      } 
+                                            } %>
+                                    </div>
+
+                                    <!-- FILA 3: Nombre de la oferta (debajo de todas las carreras) -->
+                                    <h4 class="h5 fw-bold text-dark mb-2" style="line-height: 1.35; overflow-wrap: anywhere; word-break: break-word;"><%= ofr.getTitulo() %></h4>
+
+                                    <!-- FILA 4: Empresa y demás información -->
+                                    <div class="text-muted small mb-3" style="overflow-wrap: anywhere;">
+                                        <i class="bi bi-building me-1 text-primary"></i> <%= ofr.getEmpresa() != null ? ofr.getEmpresa() : "Empresa Aliada" %>
+                                    </div>
                                 </div>
-                                <div class="d-flex justify-content-between align-items-center pt-3 border-top">
-                                    <span class="badge-modalidad"><i class="bi bi-laptop me-1"></i> <%= ofr.getModalidad() != null ? ofr.getModalidad() : "Presencial" %> &bull; <%= ofr.getVacantes() %> Vacantes</span>
-                                    <a href="${pageContext.request.contextPath}/login.jsp" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+
+                                <!-- FILA 5: Modalidad, vacantes y botón Postular -->
+                                <div class="d-flex justify-content-between align-items-center pt-3 border-top mt-2 flex-wrap gap-2">
+                                    <span class="badge-modalidad" style="overflow-wrap: anywhere; max-width: 70%;"><i class="bi bi-laptop me-1"></i> <%= ofr.getModalidad() != null ? ofr.getModalidad() : "Presencial" %> &bull; <%= ofr.getVacantes() %> Vacante(s)</span>
+                                    <a href="${pageContext.request.contextPath}/login.jsp" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
                                         Postular
                                     </a>
                                 </div>

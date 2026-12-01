@@ -55,6 +55,8 @@
 <%@page import="com.propath.modelo.OfertaPractica" %>
 <%@page import="com.propath.modelo.Postulacion" %>
 <%@page import="com.propath.modelo.Entrevista" %>
+<%@page import="com.propath.modelo.Carrera" %>
+<%@page import="com.propath.dao.CatalogoDAO" %>
 <%@page import="com.propath.servicio.BackendCliente" %>
 <%@page import="java.util.List" %>
 <%@page import="java.util.ArrayList" %>
@@ -103,6 +105,10 @@
             ? BackendCliente.listarPostulacionesPorEmpresa(idEmpresa) : new ArrayList<>();
     List<Entrevista> misEntrevistas = idEmpresa > 0
             ? BackendCliente.listarEntrevistasPorEmpresa(idEmpresa) : new ArrayList<>();
+    List<Entrevista> recordatoriosEmp = idEmpresa > 0
+            ? BackendCliente.listarRecordatoriosEmpresa(idEmpresa) : new ArrayList<>();
+    CatalogoDAO catDAOEmp = new CatalogoDAO();
+    List<Carrera> listaCarrerasEmp = catDAOEmp.listarCarrerasActivas();
     Map<String, Object> statsEmpresa = idEmpresa > 0
             ? BackendCliente.obtenerEstadisticasEmpresa(idEmpresa) : new HashMap<>();
 
@@ -198,6 +204,11 @@
                     <i class="bi bi-bar-chart-line-fill"></i>
                     <span>Reportes y Estadísticas</span>
                 </button>
+                <button type="button" class="nav-link-admin btn-nav-section <%= "soporte".equals(activeTab) ? "active" : "" %>"
+                        data-section="soporte" onclick="cambiarSeccionEmpresa('soporte')">
+                    <i class="bi bi-headset"></i>
+                    <span>Soporte con Admin</span>
+                </button>
             </nav>
 
             <div class="sidebar-heading mt-3">Mi Cuenta</div>
@@ -239,6 +250,70 @@
                 </button>
             </div>
         </header>
+
+        <% if (!recordatoriosEmp.isEmpty()) { %>
+        <!-- BANNER RECORDATORIO DE ENTREVISTAS PRÓXIMAS PARA LA EMPRESA (HOY / MAÑANA) -->
+        <div class="px-4 pt-3">
+            <% for (Entrevista rEnt : recordatoriosEmp) {
+                java.time.LocalDate hoy = java.time.LocalDate.now();
+                java.time.LocalDate manana = hoy.plusDays(1);
+                String tagDia = "HOY";
+                String badgeColor = "bg-danger text-white";
+                try {
+                    java.time.LocalDate fEnt = java.time.LocalDate.parse(rEnt.getFecha());
+                    if (fEnt.equals(manana)) {
+                        tagDia = "MAÑANA";
+                        badgeColor = "bg-warning text-dark";
+                    }
+                } catch (Exception ignored) {}
+                String horaFmt = (rEnt.getHora() != null && rEnt.getHora().length() >= 5) ? rEnt.getHora().substring(0, 5) : rEnt.getHora();
+                boolean esVirtual = "VIRTUAL".equalsIgnoreCase(rEnt.getModalidad());
+            %>
+            <div class="alert alert-warning border border-warning-subtle shadow-sm rounded-3 d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 py-2 px-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge <%= badgeColor %> px-2 py-1 fs-7 fw-bold rounded-pill">
+                        <i class="bi bi-bell-fill me-1"></i>ENTREVISTA <%= tagDia %>
+                    </span>
+                    <span class="small text-dark fw-medium">
+                        Tienes una entrevista programada con el postulante <strong><%= escaparHtml(rEnt.getEstudiante()) %></strong> para la vacante <em>"<%= escaparHtml(rEnt.getOferta()) %>"</em> a las <strong><%= escaparHtml(horaFmt) %> hrs</strong> (<%= escaparHtml(rEnt.getModalidad()) %>).
+                    </span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <% if (esVirtual && rEnt.getEnlaceLugar() != null && rEnt.getEnlaceLugar().startsWith("http")) { %>
+                    <a href="<%= escaparHtml(rEnt.getEnlaceLugar()) %>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary rounded-pill px-3">
+                        <i class="bi bi-camera-video me-1"></i>Ingresar a sala
+                    </a>
+                    <% } %>
+                    <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalEntrevista"
+                            data-id="<%= rEnt.getId() %>"
+                            data-postulacion="<%= rEnt.getIdPostulacion() %>"
+                            data-estudiante="<%= escaparHtml(rEnt.getEstudiante()) %>"
+                            data-oferta="<%= escaparHtml(rEnt.getOferta()) %>"
+                            data-fecha="<%= escaparHtml(rEnt.getFecha()) %>"
+                            data-hora="<%= escaparHtml(rEnt.getHora()) %>"
+                            data-modalidad="<%= escaparHtml(rEnt.getModalidad()) %>"
+                            data-lugar="<%= escaparHtml(rEnt.getEnlaceLugar()) %>"
+                            data-estado="<%= escaparHtml(rEnt.getEstado()) %>"
+                            data-observaciones="<%= escaparHtml(rEnt.getObservaciones()) %>"
+                            onclick="editarEntrevista(this)">
+                        <i class="bi bi-pencil-square me-1"></i>Gestionar
+                    </button>
+                    <form action="${pageContext.request.contextPath}/empresa/entrevista" method="POST" class="m-0"
+                          onsubmit="event.preventDefault(); const f = this; mostrarModalConfirmacion('Marcar Entrevista como Realizada', '¿Confirmas que esta entrevista con <%= escaparHtml(rEnt.getEstudiante()) %> ya fue realizada satisfactoriamente?', function(){ f.submit(); });">
+                        <input type="hidden" name="accion" value="cambiarEstado">
+                        <input type="hidden" name="idEntrevista" value="<%= rEnt.getId() %>">
+                        <input type="hidden" name="estado" value="REALIZADA">
+                        <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold">
+                            <i class="bi bi-check2-circle me-1"></i>Marcar Realizada
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <% } %>
+        </div>
+        <% } %>
 
         <div class="admin-content">
             <% if (exito != null && !exito.isEmpty()) {
@@ -596,9 +671,26 @@
                                            placeholder="Ej. Practicante de Desarrollo Java" <%= !puedeOperar ? "disabled" : "" %> required>
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label small fw-semibold text-secondary">Carrera Profesional *</label>
-                                    <input type="text" class="form-control" name="carrera" maxlength="150"
+                                    <label class="form-label small fw-semibold text-secondary">Carrera Profesional Principal o Dirigida *</label>
+                                    <input type="text" class="form-control" name="carrera" id="inputCarreraNuevaOferta" maxlength="150"
                                            placeholder="Ej. Ingeniería de Sistemas / Software" <%= !puedeOperar ? "disabled" : "" %> required>
+                                    <div class="mt-2">
+                                        <label class="form-label small fw-semibold text-muted d-block mb-1">
+                                            <i class="bi bi-tags me-1"></i>Vincular carreras del catálogo (Selección múltiple):
+                                        </label>
+                                        <div class="d-flex flex-wrap gap-1 p-2 border rounded bg-light" style="max-height: 120px; overflow-y: auto;">
+                                            <% for (Carrera car : listaCarrerasEmp) { %>
+                                            <div class="form-check form-check-inline m-1">
+                                                <input class="form-check-input check-carrera-nueva" type="checkbox" name="carrerasSeleccionadas"
+                                                       value="<%= car.getId() %>" id="chkCarN_<%= car.getId() %>" data-nombre="<%= escaparHtml(car.getNombre()) %>"
+                                                       onchange="actualizarTextoCarreraNueva()">
+                                                <label class="form-check-label small" for="chkCarN_<%= car.getId() %>">
+                                                    <%= escaparHtml(car.getNombre()) %>
+                                                </label>
+                                            </div>
+                                            <% } %>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="col-12 col-md-4">
                                     <label class="form-label small fw-semibold text-secondary">Modalidad *</label>
@@ -854,24 +946,47 @@
                                  data-estado="<%= escaparHtml(estPost) %>"
                                  data-texto="<%= escaparHtml((p.getEstudiante() + " " + p.getOferta() + " " + p.getCarreraEstudiante() + " " + p.getUniversidadEstudiante()).toLowerCase()) %>">
                                 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-                                    <div>
-                                        <div class="d-flex align-items-center gap-2 flex-wrap">
-                                            <h3 class="h6 fw-bold text-dark mb-0"><%= escaparHtml(p.getEstudiante()) %></h3>
-                                            <span class="badge-status <%= badgeEstadoPostulacion(estPost) %>"><%= labelEstadoPostulacion(estPost) %></span>
-                                            <% if (p.isCvDisponible()) { %>
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill small">
-                                                <i class="bi bi-file-earmark-pdf me-1"></i>CV PDF
-                                            </span>
-                                            <% } %>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <!-- Avatar / Foto de Perfil PNG del estudiante -->
+                                        <div class="flex-shrink-0">
+                                            <div class="rounded-circle overflow-hidden shadow-sm border border-2 border-primary position-relative d-block"
+                                                 style="width: 52px; height: 52px; background-color: #f1f5f9;">
+                                                <% if (p.getFotoPerfilEstudiante() != null && !p.getFotoPerfilEstudiante().trim().isEmpty()) { %>
+                                                <img src="${pageContext.request.contextPath}/foto-perfil?id=<%= p.getIdEstudiante() %>&v=<%= System.currentTimeMillis() %>"
+                                                     alt="Foto de <%= escaparHtml(p.getEstudiante()) %>"
+                                                     class="rounded-circle"
+                                                     style="width: 100%; height: 100%; object-fit: cover; object-position: center; display: block;"
+                                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                                <div class="w-100 h-100 rounded-circle bg-dark text-white align-items-center justify-content-center fs-5" style="display:none;">
+                                                    <i class="bi bi-person-fill"></i>
+                                                </div>
+                                                <% } else { %>
+                                                <div class="w-100 h-100 rounded-circle bg-dark text-white d-flex align-items-center justify-content-center fs-5">
+                                                    <i class="bi bi-person-fill"></i>
+                                                </div>
+                                                <% } %>
+                                            </div>
                                         </div>
-                                        <div class="small text-muted mt-1">
-                                            <i class="bi bi-briefcase me-1 text-primary"></i>Oferta: <strong><%= escaparHtml(p.getOferta()) %></strong>
-                                            <% if (p.getCarreraEstudiante() != null && !p.getCarreraEstudiante().isEmpty()) { %>
-                                            &bull; <i class="bi bi-mortarboard ms-1 me-1"></i><%= escaparHtml(p.getCarreraEstudiante()) %>
-                                            <% } %>
-                                            <% if (p.getUniversidadEstudiante() != null && !p.getUniversidadEstudiante().isEmpty()) { %>
-                                            (<%= escaparHtml(p.getUniversidadEstudiante()) %>)
-                                            <% } %>
+
+                                        <div>
+                                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                <h3 class="h6 fw-bold text-dark mb-0"><%= escaparHtml(p.getEstudiante()) %></h3>
+                                                <span class="badge-status <%= badgeEstadoPostulacion(estPost) %>"><%= labelEstadoPostulacion(estPost) %></span>
+                                                <% if (p.isCvDisponible()) { %>
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill small">
+                                                    <i class="bi bi-file-earmark-pdf me-1"></i>CV PDF
+                                                </span>
+                                                <% } %>
+                                            </div>
+                                            <div class="small text-muted mt-1">
+                                                <i class="bi bi-briefcase me-1 text-primary"></i>Oferta: <strong><%= escaparHtml(p.getOferta()) %></strong>
+                                                <% if (p.getCarreraEstudiante() != null && !p.getCarreraEstudiante().isEmpty()) { %>
+                                                &bull; <i class="bi bi-mortarboard ms-1 me-1"></i><%= escaparHtml(p.getCarreraEstudiante()) %>
+                                                <% } %>
+                                                <% if (p.getUniversidadEstudiante() != null && !p.getUniversidadEstudiante().isEmpty()) { %>
+                                                (<%= escaparHtml(p.getUniversidadEstudiante()) %>)
+                                                <% } %>
+                                            </div>
                                         </div>
                                     </div>
                                     <span class="small text-secondary"><i class="bi bi-calendar3 me-1"></i><%= escaparHtml(p.getFechaPostulacion()) %></span>
@@ -885,6 +1000,7 @@
 
                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
                                     <div class="d-flex flex-wrap gap-2">
+                                        <!-- Ver Expediente y CV -->
                                         <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3"
                                                 data-id-postulacion="<%= p.getId() %>"
                                                 data-estudiante="<%= escaparHtml(p.getEstudiante()) %>"
@@ -895,6 +1011,17 @@
                                                 data-bs-target="#modalEvaluacion"
                                                 onclick="abrirEvaluacion(this)">
                                             <i class="bi bi-file-earmark-text me-1"></i><%= ("POSTULADO".equals(estPost) || "EN_REVISION".equals(estPost)) ? "Evaluar postulante" : "Ver expediente y CV" %>
+                                        </button>
+
+                                        <!-- Botón de Chat con el Estudiante -->
+                                        <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3"
+                                                data-id-postulacion="<%= p.getId() %>"
+                                                data-estudiante="<%= escaparHtml(p.getEstudiante()) %>"
+                                                data-oferta="<%= escaparHtml(p.getOferta()) %>"
+                                                data-estado="<%= escaparHtml(estPost) %>"
+                                                data-primer-mensaje="<%= p.isPrimerMensajeEnviado() %>"
+                                                onclick="abrirChatPostulacionEmpresa(this)">
+                                            <i class="bi bi-chat-dots-fill me-1 text-primary"></i>Mensaje
                                         </button>
 
                                         <% if (puedeOperar && "POSTULADO".equals(estPost)) { %>
@@ -1214,6 +1341,73 @@
                     </div>
                 </div>
             </section>
+
+            <!-- ============================================================== -->
+            <!-- SECCIÓN 6: SOPORTE CON EL ADMINISTRADOR                       -->
+            <!-- ============================================================== -->
+            <section id="sec-soporte" class="dashboard-section <%= "soporte".equals(activeTab) ? "active" : "" %>">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                    <div>
+                        <h2 class="h4 fw-bold text-dark mb-1">Mesa de Ayuda y Soporte Institucional</h2>
+                        <p class="text-muted small mb-0">Comunícate directamente con la administración de PROPATH para resolver consultas, incidencias o solicitudes corporativas.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" data-bs-toggle="modal" data-bs-target="#modalNuevoTicketSoporte">
+                        <i class="bi bi-plus-circle me-1"></i>Crear Nueva Consulta
+                    </button>
+                </div>
+
+                <div class="row g-4">
+                    <!-- Lista de Conversaciones de Soporte -->
+                    <div class="col-12 col-lg-5">
+                        <div class="propath-card mb-0 h-100">
+                            <div class="propath-card-header">
+                                <h3 class="propath-card-title"><i class="bi bi-chat-left-quote-fill"></i><span>Mis Consultas</span></h3>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" onclick="cargarConversacionesSoporteEmpresa()">
+                                    <i class="bi bi-arrow-clockwise"></i>
+                                </button>
+                            </div>
+                            <div class="propath-card-body p-0">
+                                <div class="list-group list-group-flush" id="listaTicketsSoporteEmpresa">
+                                    <div class="text-center py-5 text-muted">
+                                        <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+                                        <div>Cargando consultas de soporte...</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel de Conversación Activa con Admin -->
+                    <div class="col-12 col-lg-7">
+                        <div class="propath-card mb-0 h-100 d-flex flex-column" id="panelChatSoporteEmpresa">
+                            <div class="propath-card-header d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h3 class="propath-card-title mb-0" id="soporteTituloActivo"><i class="bi bi-headset"></i><span>Selecciona una consulta</span></h3>
+                                    <span class="small text-muted" id="soporteSubtituloActivo">Conversación oficial con Administrador</span>
+                                </div>
+                                <span class="badge bg-secondary rounded-pill px-3 py-1" id="soporteEstadoBadge">—</span>
+                            </div>
+                            <div class="propath-card-body flex-grow-1 p-3 overflow-auto" id="cajaMensajesSoporteEmpresa" style="min-height: 380px; max-height: 480px; background-color: #f8fafc;">
+                                <div class="text-center py-5 text-muted">
+                                    <i class="bi bi-chat-square-dots fs-1 d-block mb-2 text-secondary opacity-50"></i>
+                                    Selecciona una consulta del listado para ver el historial y responder.
+                                </div>
+                            </div>
+                            <div class="p-3 border-top bg-white">
+                                <form id="formEnviarMensajeSoporte" onsubmit="enviarMensajeSoporteEmpresa(event)">
+                                    <input type="hidden" id="soporteConversacionIdActiva" value="">
+                                    <div class="input-group">
+                                        <textarea class="form-control" id="soporteInputTexto" rows="1" placeholder="Escribe un mensaje para el administrador..." disabled required></textarea>
+                                        <button class="btn btn-primary px-4" type="submit" id="btnEnviarSoporteEmpresa" disabled>
+                                            <i class="bi bi-send-fill"></i>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </div>
     </main>
 </div>
@@ -1232,15 +1426,27 @@
             </div>
             <div class="modal-body modal-body-propath">
                 <div class="card border-0 bg-light p-3 mb-3 rounded-3">
-                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-                        <div>
-                            <h5 class="fw-bold mb-1 text-dark" id="evaluacionEstudiante">Cargando postulante...</h5>
-                            <div class="text-secondary small d-flex flex-wrap gap-3 mt-1">
-                                <span><i class="bi bi-envelope me-1 text-primary"></i><span id="evaluacionCorreo">—</span></span>
-                                <span><i class="bi bi-bank me-1 text-primary"></i><span id="evaluacionUniversidad">—</span></span>
-                                <span><i class="bi bi-mortarboard me-1 text-primary"></i><span id="evaluacionCarrera">—</span></span>
-                                <span><i class="bi bi-bookmark me-1 text-primary"></i>Ciclo <span id="evaluacionCiclo">—</span></span>
-                                <span><i class="bi bi-telephone me-1 text-primary"></i><span id="evaluacionTelefono">—</span></span>
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-2">
+                        <div class="d-flex align-items-center gap-3">
+                            <!-- Avatar / Foto de Perfil PNG del estudiante en Evaluación -->
+                            <div class="flex-shrink-0">
+                                <div class="rounded-circle overflow-hidden shadow-sm border border-2 border-primary position-relative d-block"
+                                     style="width: 58px; height: 58px; background-color: #f1f5f9;">
+                                    <img id="evaluacionFotoImg" src="" alt="Foto" class="rounded-circle d-none" style="width: 100%; height: 100%; object-fit: cover; object-position: center; display: block;">
+                                    <div id="evaluacionAvatarFallback" class="w-100 h-100 rounded-circle bg-dark text-white d-flex align-items-center justify-content-center fs-4">
+                                        <i class="bi bi-person-fill"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-1 text-dark" id="evaluacionEstudiante">Cargando postulante...</h5>
+                                <div class="text-secondary small d-flex flex-wrap gap-3 mt-1">
+                                    <span><i class="bi bi-envelope me-1 text-primary"></i><span id="evaluacionCorreo">—</span></span>
+                                    <span><i class="bi bi-bank me-1 text-primary"></i><span id="evaluacionUniversidad">—</span></span>
+                                    <span><i class="bi bi-mortarboard me-1 text-primary"></i><span id="evaluacionCarrera">—</span></span>
+                                    <span><i class="bi bi-bookmark me-1 text-primary"></i>Ciclo <span id="evaluacionCiclo">—</span></span>
+                                    <span><i class="bi bi-telephone me-1 text-primary"></i><span id="evaluacionTelefono">—</span></span>
+                                </div>
                             </div>
                         </div>
                         <span class="badge bg-primary rounded-pill px-3 py-2" id="evaluacionEstado">POSTULADO</span>
@@ -1318,7 +1524,7 @@
 <div class="modal fade" id="modalEntrevista" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content modal-content-propath">
-            <form action="${pageContext.request.contextPath}/empresa/entrevista" method="POST">
+            <form action="${pageContext.request.contextPath}/empresa/entrevista" method="POST" id="formModalEntrevista" onsubmit="sincronizarLugarFinal(); return true;">
                 <div class="modal-header modal-header-propath">
                     <h5 class="modal-title" id="modalEntrevistaTitulo"><i class="bi bi-calendar-plus me-2"></i>Programar Entrevista</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -1380,10 +1586,20 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light border-0">
-                    <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary rounded-pill px-4">Guardar Entrevista</button>
+                <div class="modal-footer bg-light border-0 d-flex justify-content-between flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3" id="btnModalMarcarRealizada" style="display:none;" onclick="marcarRealizadaDesdeModal()">
+                        <i class="bi bi-check2-circle me-1"></i>Marcar como Realizada
+                    </button>
+                    <div class="d-flex gap-2 ms-auto">
+                        <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4">Guardar Entrevista</button>
+                    </div>
                 </div>
+            </form>
+            <form id="formMarcarRealizadaModal" action="${pageContext.request.contextPath}/empresa/entrevista" method="POST" style="display:none;">
+                <input type="hidden" name="accion" value="cambiarEstado">
+                <input type="hidden" name="idEntrevista" id="realizadaModalIdEntrevista">
+                <input type="hidden" name="estado" value="REALIZADA">
             </form>
         </div>
     </div>
@@ -1409,6 +1625,23 @@
                         <div class="col-12 col-md-6">
                             <label class="form-label small fw-semibold">Carrera Profesional *</label>
                             <input type="text" class="form-control" name="carrera" id="editOfertaCarrera" maxlength="150" required>
+                            <div class="mt-2">
+                                <label class="form-label small fw-semibold text-muted d-block mb-1">
+                                    <i class="bi bi-tags me-1"></i>Vincular carreras del catálogo (Selección múltiple):
+                                </label>
+                                <div class="d-flex flex-wrap gap-1 p-2 border rounded bg-light" style="max-height: 120px; overflow-y: auto;">
+                                    <% for (Carrera car : listaCarrerasEmp) { %>
+                                    <div class="form-check form-check-inline m-1">
+                                        <input class="form-check-input check-carrera-edit" type="checkbox" name="carrerasSeleccionadas"
+                                               value="<%= car.getId() %>" id="chkCarE_<%= car.getId() %>" data-nombre="<%= escaparHtml(car.getNombre()) %>"
+                                               onchange="actualizarTextoCarreraEdit()">
+                                        <label class="form-check-label small" for="chkCarE_<%= car.getId() %>">
+                                            <%= escaparHtml(car.getNombre()) %>
+                                        </label>
+                                    </div>
+                                    <% } %>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-12 col-md-4">
                             <label class="form-label small fw-semibold">Modalidad</label>
@@ -1518,8 +1751,13 @@
                             <input type="text" class="form-control" name="telefono" value="<%= miEmpresa != null ? escaparHtml(miEmpresa.getTelefono()) : "" %>">
                         </div>
                         <div class="col-12">
-                            <label class="form-label small fw-semibold">Dirección</label>
-                            <input type="text" class="form-control" name="direccion" value="<%= miEmpresa != null ? escaparHtml(miEmpresa.getDireccion()) : "" %>">
+                            <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
+                                <label class="form-label small fw-semibold mb-0">Dirección</label>
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0" style="font-size: 0.78rem;" onclick="abrirModalMapaEdicionEmpresa()">
+                                    <i class="bi bi-geo-alt-fill me-1"></i>Seleccionar ubicación en el mapa
+                                </button>
+                            </div>
+                            <input type="text" class="form-control" id="direccionEmpresaEdicion" name="direccion" value="<%= miEmpresa != null ? escaparHtml(miEmpresa.getDireccion()) : "" %>">
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Descripción Corporativa</label>
@@ -1540,6 +1778,133 @@
             </form>
             <form id="formBajaEmpresa" action="${pageContext.request.contextPath}/empresa/oferta" method="POST" style="display:none;">
                 <input type="hidden" name="accion" value="darDeBaja">
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     MODAL SELECTOR DE UBICACIÓN EN MAPA (EDICIÓN PERFIL EMPRESA)
+     ========================================================================= -->
+<div class="modal fade" id="modalMapaEdicionEmpresa" tabindex="-1" aria-labelledby="modalMapaEdicionLabel" aria-hidden="true" style="z-index: 1065;">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content modal-content-propath shadow border-0 rounded-4 overflow-hidden">
+            <div class="modal-header bg-light border-bottom p-3">
+                <h5 class="modal-title h6 mb-0 text-dark fw-bold" id="modalMapaEdicionLabel">
+                    <i class="bi bi-geo-alt-fill me-2 text-primary"></i>Actualizar Ubicación de la Empresa
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-3">
+                <p class="small text-muted mb-2">Busca una dirección o haz clic directamente en el mapa para actualizar la ubicación física de tu sede principal.</p>
+                
+                <div class="input-group mb-2">
+                    <input type="text" id="buscadorMapaEdicion" class="form-control" placeholder="Buscar dirección, distrito o avenida (ej: Av. República de Panamá 3500, San Isidro)">
+                    <button type="button" class="btn btn-outline-primary px-3" onclick="buscarDireccionEnMapaEdicion()">
+                        <i class="bi bi-search me-1"></i>Buscar
+                    </button>
+                </div>
+
+                <div id="mapaEdicionEmpresa" style="height: 350px; border-radius: 10px; border: 1px solid #cbd5e1;" class="mb-2"></div>
+                
+                <div class="p-2 rounded bg-light border">
+                    <label class="small text-secondary fw-semibold d-block mb-1">Dirección seleccionada:</label>
+                    <input type="text" id="direccionTemporalEdicion" class="form-control form-control-sm bg-white" placeholder="Haz clic en el mapa para capturar la dirección...">
+                    <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">
+                        <i class="bi bi-info-circle me-1"></i>Puedes ajustar la ubicación arrastrando el marcador o haciendo clic en cualquier parte del mapa.
+                    </small>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-top p-3 d-flex justify-content-between">
+                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary rounded-pill px-4" onclick="confirmarUbicacionEdicion()">
+                    <i class="bi bi-check-circle-fill me-1"></i>Confirmar ubicación
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Chat de Postulación (Empresa <-> Estudiante) -->
+<div class="modal fade" id="modalChatPostulacionEmpresa" tabindex="-1" aria-labelledby="modalChatPostulacionEmpresaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-content-propath">
+            <div class="modal-header modal-header-propath d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="modal-title h6 mb-0" id="modalChatPostulacionEmpresaLabel">
+                        <i class="bi bi-chat-dots-fill me-2 text-primary"></i>Mensajes con <span id="chatPostEstudianteNombre" class="fw-bold"></span>
+                    </h5>
+                    <div class="small text-muted" id="chatPostOfertaTitulo"></div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge rounded-pill" id="chatPostEstadoBadge">—</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+            </div>
+            <div class="modal-body p-0">
+                <!-- Banner de Alerta / Restricción de Regla de Primer Mensaje o Rechazo -->
+                <div id="chatPostAlertaRegla" class="alert alert-info border-0 rounded-0 m-0 py-2 px-3 small d-none">
+                    <i class="bi bi-info-circle me-1"></i><span id="chatPostAlertaTexto"></span>
+                </div>
+
+                <!-- Historial de Mensajes -->
+                <div id="chatPostMensajesContainer" class="p-3 overflow-auto" style="min-height: 320px; max-height: 420px; background-color: #f8fafc;">
+                    <div class="text-center py-5 text-muted">
+                        <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+                        <div>Cargando conversación...</div>
+                    </div>
+                </div>
+
+                <!-- Input y Envío -->
+                <div class="p-3 border-top bg-white">
+                    <form id="formChatPostulacionEmpresa" onsubmit="enviarMensajeChatPostulacionEmpresa(event)">
+                        <input type="hidden" id="chatPostIdPostulacion" value="">
+                        <div class="input-group">
+                            <textarea class="form-control" id="chatPostInputMensaje" rows="1" maxlength="2000"
+                                      placeholder="Escribe un mensaje para el candidato..." required></textarea>
+                            <button class="btn btn-primary px-4 fw-semibold" type="submit" id="btnChatPostEnviar">
+                                <i class="bi bi-send-fill me-1"></i>Enviar
+                            </button>
+                        </div>
+                        <div class="form-text small mt-1 text-muted" id="chatPostInfoReglaTexto">
+                            * Si la postulación está en revisión o seleccionada, la comunicación es fluida.
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Crear Nuevo Ticket de Soporte con Admin -->
+<div class="modal fade" id="modalNuevoTicketSoporte" tabindex="-1" aria-labelledby="modalNuevoTicketSoporteLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-propath">
+            <form id="formCrearTicketSoporte" onsubmit="crearTicketSoporteEmpresa(event)">
+                <div class="modal-header modal-header-propath">
+                    <h5 class="modal-title h6 mb-0" id="modalNuevoTicketSoporteLabel">
+                        <i class="bi bi-headset me-2 text-primary"></i>Nueva Consulta a Soporte PROPATH
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body modal-body-propath">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Asunto de la consulta *</label>
+                        <input type="text" class="form-control" id="soporteNuevoAsunto" maxlength="200"
+                               placeholder="Ej. Duda con publicación de vacantes / Validación de RUC" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Detalle del mensaje *</label>
+                        <textarea class="form-control" id="soporteNuevoMensaje" rows="4" maxlength="2000"
+                                  placeholder="Describe de forma clara tu requerimiento, duda o problema..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold" id="btnCrearTicketSoporte">
+                        <i class="bi bi-send me-1"></i>Enviar Consulta
+                    </button>
+                </div>
             </form>
         </div>
     </div>
@@ -1700,6 +2065,22 @@ function filtrarEntrevistasEmpresa() {
         const matchTxt = !q || cardTxt.includes(q);
         card.style.display = (matchEst && matchTxt) ? '' : 'none';
     });
+}
+
+function actualizarTextoCarreraNueva() {
+    const seleccionadas = Array.from(document.querySelectorAll('.check-carrera-nueva:checked')).map(cb => cb.getAttribute('data-nombre'));
+    const inputTexto = document.getElementById('inputCarreraNuevaOferta');
+    if (seleccionadas.length > 0 && inputTexto) {
+        inputTexto.value = seleccionadas.join(' / ');
+    }
+}
+
+function actualizarTextoCarreraEdit() {
+    const seleccionadas = Array.from(document.querySelectorAll('.check-carrera-edit:checked')).map(cb => cb.getAttribute('data-nombre'));
+    const inputTexto = document.getElementById('editOfertaCarrera');
+    if (seleccionadas.length > 0 && inputTexto) {
+        inputTexto.value = seleccionadas.join(' / ');
+    }
 }
 
 function abrirModalEditarOferta(btn) {
@@ -1888,6 +2269,23 @@ async function abrirEvaluacion(boton) {
             document.getElementById("evaluacionMotivoRechazoBox").style.display = "block";
         }
 
+        // Cargar foto de perfil en el modal de Evaluación
+        const imgEval = document.getElementById("evaluacionFotoImg");
+        const fallbackEval = document.getElementById("evaluacionAvatarFallback");
+        if (datos.fotoPerfil && datos.fotoPerfil.trim() !== "") {
+            imgEval.onerror = function () {
+                imgEval.classList.add("d-none");
+                fallbackEval.classList.remove("d-none");
+            };
+            imgEval.src = "${pageContext.request.contextPath}/foto-perfil?id=" + encodeURIComponent(datos.idEstudiante) + "&t=" + new Date().getTime();
+            imgEval.classList.remove("d-none");
+            fallbackEval.classList.add("d-none");
+        } else {
+            imgEval.src = "";
+            imgEval.classList.add("d-none");
+            fallbackEval.classList.remove("d-none");
+        }
+
         cv.replaceChildren();
         if (datos.cvDisponible) {
             const iframe = document.createElement("iframe");
@@ -1973,6 +2371,172 @@ let marcadorEmpresaForm = null;
 let coordsPresencialForm = { lat: -12.046374, lng: -77.042793 }; // Lima, Perú por defecto
 let mapaEmpresaDetalle = null;
 let marcadorEmpresaDetalle = null;
+
+// =========================================================================
+// LÓGICA DE MAPA INTERACTIVO PARA EDICIÓN DE EMPRESA (LEAFLET + NOMINATIM)
+// =========================================================================
+let mapaEdicionEmpresa = null;
+let marcadorEdicionEmpresa = null;
+let coordsEdicionEmpresa = { lat: -12.046374, lng: -77.042793 };
+
+function abrirModalMapaEdicionEmpresa() {
+    const modalEl = document.getElementById('modalMapaEdicionEmpresa');
+    if (!modalEl) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+    const dirInput = document.getElementById('direccionEmpresaEdicion');
+    const direccionActual = dirInput ? dirInput.value.trim() : "";
+    const inputTemp = document.getElementById('direccionTemporalEdicion');
+    const buscador = document.getElementById('buscadorMapaEdicion');
+
+    if (direccionActual) {
+        inputTemp.value = direccionActual;
+        buscador.value = direccionActual;
+    } else {
+        inputTemp.value = "";
+        buscador.value = "";
+    }
+
+    modal.show();
+}
+
+const modalEdicionEl = document.getElementById('modalMapaEdicionEmpresa');
+if (modalEdicionEl) {
+    modalEdicionEl.addEventListener('shown.bs.modal', function () {
+        inicializarMapaEdicionEmpresa();
+
+        const dirInput = document.getElementById('direccionEmpresaEdicion');
+        const direccionActual = dirInput ? dirInput.value.trim() : "";
+        if (direccionActual && (!marcadorEdicionEmpresa || marcadorEdicionEmpresa.getLatLng().lat === -12.046374)) {
+            buscarDireccionEnMapaEdicion(true);
+        }
+    });
+}
+
+function inicializarMapaEdicionEmpresa() {
+    const contenedor = document.getElementById('mapaEdicionEmpresa');
+    if (!contenedor) return;
+
+    if (!mapaEdicionEmpresa) {
+        mapaEdicionEmpresa = L.map('mapaEdicionEmpresa').setView([coordsEdicionEmpresa.lat, coordsEdicionEmpresa.lng], 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(mapaEdicionEmpresa);
+
+        marcadorEdicionEmpresa = L.marker([coordsEdicionEmpresa.lat, coordsEdicionEmpresa.lng], { draggable: true }).addTo(mapaEdicionEmpresa);
+
+        marcadorEdicionEmpresa.on('dragend', function (e) {
+            const pos = e.target.getLatLng();
+            actualizarCoordenadasEdicion(pos.lat, pos.lng, true);
+        });
+
+        mapaEdicionEmpresa.on('click', function (e) {
+            marcadorEdicionEmpresa.setLatLng(e.latlng);
+            actualizarCoordenadasEdicion(e.latlng.lat, e.latlng.lng, true);
+        });
+    }
+
+    setTimeout(() => {
+        if (mapaEdicionEmpresa) {
+            mapaEdicionEmpresa.invalidateSize();
+            mapaEdicionEmpresa.setView([coordsEdicionEmpresa.lat, coordsEdicionEmpresa.lng], 15);
+            marcadorEdicionEmpresa.setLatLng([coordsEdicionEmpresa.lat, coordsEdicionEmpresa.lng]);
+        }
+    }, 200);
+}
+
+function actualizarCoordenadasEdicion(lat, lng, obtenerDireccion = false) {
+    coordsEdicionEmpresa.lat = lat;
+    coordsEdicionEmpresa.lng = lng;
+
+    if (obtenerDireccion) {
+        const inputTemp = document.getElementById('direccionTemporalEdicion');
+        inputTemp.value = "Obteniendo dirección...";
+        fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lng + '&zoom=18&addressdetails=1', {
+            headers: { 'Accept-Language': 'es' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data && data.display_name) {
+                const road = data.address && (data.address.road || data.address.pedestrian || data.address.suburb || data.address.neighbourhood);
+                const city = data.address && (data.address.city || data.address.town || data.address.county || data.address.state);
+                let dirFinal = data.display_name;
+                if (road && city) {
+                    dirFinal = road + (data.address.house_number ? ' ' + data.address.house_number : '') + ', ' + city + ', Perú';
+                }
+                inputTemp.value = dirFinal || data.display_name;
+            } else {
+                inputTemp.value = "Lat: " + lat.toFixed(5) + ", Lng: " + lng.toFixed(5);
+            }
+        })
+        .catch(() => {
+            inputTemp.value = "Lat: " + lat.toFixed(5) + ", Lng: " + lng.toFixed(5);
+        });
+    }
+}
+
+function buscarDireccionEnMapaEdicion(silencioso = false) {
+    const query = document.getElementById('buscadorMapaEdicion').value.trim();
+    if (!query) {
+        if (!silencioso) alert('Por favor ingresa una dirección para buscar.');
+        return;
+    }
+
+    const queryFinal = query.toLowerCase().includes('peru') || query.toLowerCase().includes('perú') 
+        ? query 
+        : query + ', Perú';
+
+    fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(queryFinal) + '&limit=1', {
+        headers: { 'Accept-Language': 'es' }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data && data.length > 0) {
+            const resItem = data[0];
+            const lat = parseFloat(resItem.lat);
+            const lng = parseFloat(resItem.lon);
+            coordsEdicionEmpresa.lat = lat;
+            coordsEdicionEmpresa.lng = lng;
+
+            if (mapaEdicionEmpresa) {
+                mapaEdicionEmpresa.setView([lat, lng], 16);
+                marcadorEdicionEmpresa.setLatLng([lat, lng]);
+            }
+            document.getElementById('direccionTemporalEdicion').value = resItem.display_name;
+        } else if (!silencioso) {
+            alert('No se encontró la dirección en el mapa. Puedes seleccionarla manualmente haciendo clic en el mapa.');
+        }
+    })
+    .catch(() => {
+        if (!silencioso) alert('Error al consultar el servicio de mapa. Puedes seleccionarla manualmente.');
+    });
+}
+
+const buscadorEdicionEl = document.getElementById('buscadorMapaEdicion');
+if (buscadorEdicionEl) {
+    buscadorEdicionEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            buscarDireccionEnMapaEdicion();
+        }
+    });
+}
+
+function confirmarUbicacionEdicion() {
+    const dirDetectada = document.getElementById('direccionTemporalEdicion').value.trim();
+    if (dirDetectada) {
+        const campoForm = document.getElementById('direccionEmpresaEdicion');
+        if (campoForm) {
+            campoForm.value = dirDetectada;
+        }
+    }
+    const modalEl = document.getElementById('modalMapaEdicionEmpresa');
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) {
+        modal.hide();
+    }
+}
 
 function inicializarMapaEmpresaForm() {
     const contenedor = document.getElementById("mapaEntrevistaEmpresa");
@@ -2143,8 +2707,32 @@ function editarEntrevista(boton) {
     }
 
     cambiarModalidadEntrevista();
-    document.getElementById("entrevistaEstado").value = d.estado || "PROGRAMADA";
+    const est = d.estado || "PROGRAMADA";
+    document.getElementById("entrevistaEstado").value = est;
     document.getElementById("entrevistaObservaciones").value = d.observaciones || "";
+
+    const btnRealizada = document.getElementById("btnModalMarcarRealizada");
+    if (btnRealizada) {
+        if (d.id && est !== "REALIZADA" && est !== "CANCELADA") {
+            btnRealizada.style.display = "inline-block";
+            btnRealizada.setAttribute("data-id", d.id);
+        } else {
+            btnRealizada.style.display = "none";
+        }
+    }
+}
+
+function marcarRealizadaDesdeModal() {
+    const idEnt = document.getElementById("entrevistaId").value;
+    if (!idEnt) return;
+    mostrarModalConfirmacion(
+        "Marcar Entrevista como Realizada",
+        "¿Confirmas que esta entrevista ya fue realizada satisfactoriamente?",
+        function() {
+            document.getElementById("realizadaModalIdEntrevista").value = idEnt;
+            document.getElementById("formMarcarRealizadaModal").submit();
+        }
+    );
 }
 
 function cambiarModalidadEntrevista() {
@@ -2185,8 +2773,585 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
+
+    // Inicializar soporte si está activa la sección al cargar
+    const secSop = document.getElementById("sec-soporte");
+    if (secSop && secSop.classList.contains("active")) {
+        cargarConversacionesSoporteEmpresa();
+    }
 });
 
+// =========================================================================
+// FUNCIONES DE CHAT POSTULACIÓN (EMPRESA <-> ESTUDIANTE)
+// =========================================================================
+let intervalPollChatPost = null;
+let peticionEnCursoChatPost = false;
+
+function abrirChatPostulacionEmpresa(btn) {
+    const idPost = btn.dataset.idPostulacion;
+    const estudiante = btn.dataset.estudiante;
+    const oferta = btn.dataset.oferta;
+    const estado = btn.dataset.estado;
+
+    document.getElementById('chatPostIdPostulacion').value = idPost;
+    document.getElementById('chatPostEstudianteNombre').textContent = estudiante;
+    document.getElementById('chatPostOfertaTitulo').textContent = 'Oferta: ' + oferta;
+
+    const badge = document.getElementById('chatPostEstadoBadge');
+    badge.textContent = estado;
+    badge.className = 'badge rounded-pill ' + (estado === 'POSTULADO' ? 'bg-primary' : (estado === 'EN_REVISION' ? 'bg-warning text-dark' : (estado === 'SELECCIONADO' ? 'bg-success' : 'bg-danger')));
+
+    document.getElementById('chatPostInputMensaje').value = '';
+    
+    // Mostrar spinner inicial de carga
+    const cont = document.getElementById('chatPostMensajesContainer');
+    cont.innerHTML = '<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div><div>Cargando conversación...</div></div>';
+
+    detenerPollChatPost();
+    cargarMensajesChatPostulacionEmpresa(idPost, false);
+
+    const modalEl = document.getElementById('modalChatPostulacionEmpresa');
+    modalEl.removeEventListener('hidden.bs.modal', detenerPollChatPost);
+    modalEl.addEventListener('hidden.bs.modal', detenerPollChatPost, { once: true });
+
+    window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+    intervalPollChatPost = setInterval(() => {
+        cargarMensajesChatPostulacionEmpresa(idPost, true);
+    }, 4000);
+}
+
+function detenerPollChatPost() {
+    if (intervalPollChatPost) {
+        clearInterval(intervalPollChatPost);
+        intervalPollChatPost = null;
+    }
+    peticionEnCursoChatPost = false;
+}
+
+async function cargarMensajesChatPostulacionEmpresa(idPostulacion, esPoll = false) {
+    if (peticionEnCursoChatPost && esPoll) return;
+    peticionEnCursoChatPost = true;
+
+    try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+        const resp = await fetch('${pageContext.request.contextPath}/chat?accion=mensajesPostulacion&idPostulacion=' + encodeURIComponent(idPostulacion), {
+            signal: controller.signal,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        clearTimeout(timeoutId);
+
+        if (resp.status === 401) {
+            detenerPollChatPost();
+            const cont = document.getElementById('chatPostMensajesContainer');
+            cont.innerHTML = '<div class="text-center py-5 text-danger"><i class="bi bi-shield-lock fs-1 d-block mb-2"></i><strong>Tu sesión ha expirado.</strong><p class="small text-muted mb-3">Por seguridad, debes volver a iniciar sesión.</p><a href="${pageContext.request.contextPath}/login.jsp" class="btn btn-sm btn-primary rounded-pill px-4">Ir a Iniciar Sesión</a></div>';
+            return;
+        }
+
+        if (!resp.ok) {
+            if (!esPoll) {
+                const cont = document.getElementById('chatPostMensajesContainer');
+                cont.innerHTML = '<div class="text-center py-5 text-muted"><i class="bi bi-exclamation-circle text-warning fs-1 d-block mb-2"></i>No fue posible cargar el historial de mensajes.<div class="mt-2"><button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="cargarMensajesChatPostulacionEmpresa(' + idPostulacion + ', false)"><i class="bi bi-arrow-clockwise me-1"></i>Reintentar</button></div></div>';
+            }
+            return;
+        }
+
+        const data = await resp.json();
+        if (!data.exito) {
+            if (!esPoll) {
+                const cont = document.getElementById('chatPostMensajesContainer');
+                cont.innerHTML = '<div class="text-center py-5 text-muted"><i class="bi bi-exclamation-triangle text-warning fs-1 d-block mb-2"></i>' + escapeHtmlJs(data.error || 'Error al obtener mensajes.') + '<div class="mt-2"><button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="cargarMensajesChatPostulacionEmpresa(' + idPostulacion + ', false)">Reintentar</button></div></div>';
+            }
+            return;
+        }
+
+        const cont = document.getElementById('chatPostMensajesContainer');
+        const alerta = document.getElementById('chatPostAlertaRegla');
+        const alertaTxt = document.getElementById('chatPostAlertaTexto');
+        const input = document.getElementById('chatPostInputMensaje');
+        const btnEnviar = document.getElementById('btnChatPostEnviar');
+        const infoTxt = document.getElementById('chatPostInfoReglaTexto');
+
+        // Control de permisos de envío y regla del primer mensaje
+        if (!data.puedeEnviar) {
+            input.disabled = true;
+            btnEnviar.disabled = true;
+            alerta.classList.remove('d-none');
+            alerta.className = 'alert alert-warning border-0 rounded-0 m-0 py-2 px-3 small';
+            alertaTxt.textContent = data.motivoBloqueo || 'El envío de mensajes se encuentra temporalmente bloqueado para este estado.';
+            infoTxt.textContent = 'Envío bloqueado por reglas de la plataforma.';
+        } else {
+            input.disabled = false;
+            btnEnviar.disabled = false;
+            if (data.estadoPostulacion === 'POSTULADO') {
+                alerta.classList.remove('d-none');
+                alerta.className = 'alert alert-info border-0 rounded-0 m-0 py-2 px-3 small';
+                alertaTxt.textContent = 'En estado POSTULADO solo puedes enviar un mensaje inicial al estudiante hasta que responda o pases la postulación a EN REVISIÓN.';
+                infoTxt.textContent = '* Primer mensaje introductorio para el candidato.';
+            } else {
+                alerta.classList.add('d-none');
+                infoTxt.textContent = '* La comunicación bidireccional está habilitada para esta etapa.';
+            }
+        }
+
+        // Renderizar mensajes
+        if (data.mensajes.length === 0) {
+            cont.innerHTML = '<div class="text-center py-5 text-muted"><i class="bi bi-chat-heart fs-1 d-block mb-2 text-secondary opacity-50"></i>Aún no hay mensajes. ¡Inicia la conversación con el candidato!</div>';
+            return;
+        }
+
+        let html = '<div class="d-flex flex-column gap-3">';
+        data.mensajes.forEach(m => {
+            const esMio = (m.remitenteTipo === 'EMPRESA');
+            const alignClass = esMio ? 'align-self-end text-end' : 'align-self-start text-start';
+            const bgClass = esMio ? 'bg-primary text-white' : 'bg-white text-dark border shadow-sm';
+            const hora = m.fechaEnvio ? m.fechaEnvio.substring(11, 16) : '';
+            const fecha = m.fechaEnvio ? m.fechaEnvio.substring(0, 10) : '';
+
+            html += '<div class="' + alignClass + '" style="max-width: 82%;">' +
+                '<div class="small fw-semibold mb-1 text-secondary">' + (esMio ? 'Tú (Empresa)' : escapeHtmlJs(m.nombreRemitente)) + '</div>' +
+                '<div class="p-3 rounded-4 ' + bgClass + ' text-start" style="white-space: pre-wrap; word-break: break-word;">' +
+                escapeHtmlJs(m.mensaje) +
+                '</div>' +
+                '<div class="text-muted" style="font-size: 0.72rem; margin-top: 2px;">' +
+                fecha + ' ' + hora + (esMio ? (m.leido ? ' &bull; <i class="bi bi-check2-all text-primary"></i> Leído' : ' &bull; <i class="bi bi-check2"></i> Enviado') : '') +
+                '</div>' +
+                '</div>';
+        });
+        html += '</div>';
+
+        const scrollBottom = cont.scrollHeight - cont.scrollTop - cont.clientHeight < 80;
+        cont.innerHTML = html;
+        if (!esPoll || scrollBottom) {
+            cont.scrollTop = cont.scrollHeight;
+        }
+    } catch (e) {
+        if (!esPoll) {
+            const cont = document.getElementById('chatPostMensajesContainer');
+            cont.innerHTML = '<div class="text-center py-5 text-muted"><i class="bi bi-wifi-off text-warning fs-1 d-block mb-2"></i>Tiempo de espera agotado al conectar con el servidor.<div class="mt-2"><button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="cargarMensajesChatPostulacionEmpresa(' + idPostulacion + ', false)"><i class="bi bi-arrow-clockwise me-1"></i>Reintentar</button></div></div>';
+        }
+    } finally {
+        peticionEnCursoChatPost = false;
+    }
+}
+
+async function enviarMensajeChatPostulacionEmpresa(e) {
+    e.preventDefault();
+    const idPost = document.getElementById('chatPostIdPostulacion').value;
+    const input = document.getElementById('chatPostInputMensaje');
+    const msg = input.value.trim();
+    if (!msg) return;
+
+    const btn = document.getElementById('btnChatPostEnviar');
+    btn.disabled = true;
+    input.disabled = true;
+
+    try {
+        const formData = new URLSearchParams();
+        formData.append('accion', 'enviarPostulacion');
+        formData.append('idPostulacion', idPost);
+        formData.append('mensaje', msg);
+
+        const resp = await fetch('${pageContext.request.contextPath}/chat', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: formData.toString()
+        });
+
+        if (resp.status === 401) {
+            alert('Tu sesión ha expirado. Por favor vuelve a iniciar sesión.');
+            window.location.href = '${pageContext.request.contextPath}/login.jsp';
+            return;
+        }
+
+        const data = await resp.json();
+        if (data.exito) {
+            input.value = '';
+            await cargarMensajesChatPostulacionEmpresa(idPost, false);
+        } else {
+            alert(data.error || 'No fue posible enviar el mensaje.');
+            await cargarMensajesChatPostulacionEmpresa(idPost, false);
+        }
+    } catch (err) {
+        alert('Error de conexión al enviar el mensaje. Por favor reintenta.');
+    } finally {
+        btn.disabled = false;
+        input.disabled = false;
+        input.focus();
+    }
+}
+
+// =========================================================================
+// FUNCIONES DE SOPORTE EMPRESA <-> ADMIN
+// =========================================================================
+let idSoporteActivo = null;
+let pollSoporte = null;
+let peticionEnCursoSoporte = false;
+
+async function cargarConversacionesSoporteEmpresa() {
+    const listEl = document.getElementById('listaTicketsSoporteEmpresa');
+    try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+        const resp = await fetch('${pageContext.request.contextPath}/chat?accion=listarConversacionesSoporte', {
+            signal: controller.signal,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        clearTimeout(timeoutId);
+
+        if (resp.status === 401) {
+            listEl.innerHTML = '<div class="text-center py-5 text-danger p-3"><i class="bi bi-shield-lock fs-2 d-block mb-2"></i>Sesión expirada.<div class="mt-2"><a href="${pageContext.request.contextPath}/login.jsp" class="btn btn-sm btn-primary rounded-pill">Iniciar Sesión</a></div></div>';
+            return;
+        }
+
+        if (!resp.ok) {
+            listEl.innerHTML = '<div class="text-center py-4 text-muted p-3"><i class="bi bi-exclamation-circle text-warning fs-2 d-block mb-2"></i>No se pudieron cargar las consultas.<div class="mt-2"><button type="button" class="btn btn-sm btn-outline-primary rounded-pill" onclick="cargarConversacionesSoporteEmpresa()">Reintentar</button></div></div>';
+            return;
+        }
+
+        const data = await resp.json();
+        if (!data.exito) {
+            listEl.innerHTML = '<div class="text-center py-4 text-muted p-3">' + escapeHtmlJs(data.error || 'Error al listar consultas.') + '</div>';
+            return;
+        }
+
+        if (data.conversaciones.length === 0) {
+            listEl.innerHTML = '<div class="text-center py-5 text-muted p-3">' +
+                '<i class="bi bi-inbox fs-2 d-block mb-2 text-secondary opacity-50"></i>' +
+                'Aún no has creado consultas de soporte. Haz clic en "Crear Nueva Consulta" para comunicarte con los administradores.' +
+                '</div>';
+            return;
+        }
+
+        let html = '';
+        data.conversaciones.forEach(c => {
+            const activaClass = (idSoporteActivo === c.id) ? 'active bg-primary-subtle text-primary border-primary' : '';
+            const badgeEstado = (c.estado === 'ABIERTA') ? '<span class="badge bg-success-subtle text-success">Abierta</span>' : '<span class="badge bg-secondary-subtle text-secondary">Cerrada</span>';
+            const badgeNoLeidos = (c.mensajesNoLeidos > 0) ? '<span class="badge bg-danger rounded-pill">' + c.mensajesNoLeidos + '</span>' : '';
+            
+            // Botón de eliminar papelera: EXCLUSIVAMENTE cuando el estado sea CERRADA
+            let botonEliminar = '';
+            if (c.estado === 'CERRADA') {
+                botonEliminar = '<button type="button" class="btn btn-sm btn-outline-danger border-0 p-1 ms-1 rounded-circle" ' +
+                    'title="Eliminar ticket cerrado" ' +
+                    'onclick="event.stopPropagation(); confirmarEliminarTicketEmpresa(' + c.id + ', \'' + escapeHtmlJs(c.asunto) + '\')">' +
+                    '<i class="bi bi-trash3-fill"></i>' +
+                    '</button>';
+            }
+
+            html += '<div class="list-group-item list-group-item-action p-3 text-start d-flex justify-content-between align-items-center ' + activaClass + '" ' +
+                'style="cursor: pointer;" ' +
+                'onclick="seleccionarTicketSoporteEmpresa(' + c.id + ', \'' + escapeHtmlJs(c.asunto) + '\', \'' + c.estado + '\')">' +
+                '<div class="flex-grow-1 overflow-hidden me-2">' +
+                '<div class="d-flex justify-content-between align-items-start mb-1">' +
+                '<strong class="small text-truncate" style="max-width: 70%;">' + escapeHtmlJs(c.asunto) + '</strong>' +
+                '<div class="d-flex align-items-center gap-1">' + badgeNoLeidos + badgeEstado + '</div>' +
+                '</div>' +
+                '<div class="small text-muted d-flex justify-content-between" style="font-size: 0.75rem;">' +
+                '<span>ID #' + c.id + '</span>' +
+                '<span>' + (c.fechaActualizacion ? c.fechaActualizacion.substring(0, 10) : '') + '</span>' +
+                '</div>' +
+                '</div>' +
+                botonEliminar +
+                '</div>';
+        });
+        listEl.innerHTML = html;
+
+        // Si la conversación actualmente activa ya no existe en la lista (por ejemplo fue eliminada), resetear selección
+        const existeActiva = data.conversaciones.some(c => c.id === idSoporteActivo);
+        if (!existeActiva) {
+            idSoporteActivo = null;
+            if (pollSoporte) clearInterval(pollSoporte);
+            if (data.conversaciones.length > 0) {
+                const first = data.conversaciones[0];
+                seleccionarTicketSoporteEmpresa(first.id, first.asunto, first.estado);
+            } else {
+                limpiarPanelChatSoporteEmpresa();
+            }
+        }
+    } catch (e) {
+        listEl.innerHTML = '<div class="text-center py-4 text-muted p-3"><i class="bi bi-wifi-off text-warning fs-2 d-block mb-2"></i>Error de conexión.<div class="mt-2"><button type="button" class="btn btn-sm btn-outline-primary rounded-pill" onclick="cargarConversacionesSoporteEmpresa()">Reintentar</button></div></div>';
+    }
+}
+
+function seleccionarTicketSoporteEmpresa(idConv, asunto, estado) {
+    idSoporteActivo = idConv;
+    document.getElementById('soporteConversacionIdActiva').value = idConv;
+    document.getElementById('soporteTituloActivo').innerHTML = '<i class="bi bi-headset me-2 text-primary"></i><span>' + escapeHtmlJs(asunto) + '</span>';
+    document.getElementById('soporteSubtituloActivo').textContent = 'Consulta #' + idConv + ' &bull; Soporte Administrativo PROPATH';
+
+    const badge = document.getElementById('soporteEstadoBadge');
+    badge.textContent = estado;
+    badge.className = 'badge rounded-pill px-3 py-1 ' + (estado === 'ABIERTA' ? 'bg-success' : 'bg-secondary');
+
+    const input = document.getElementById('soporteInputTexto');
+    const btn = document.getElementById('btnEnviarSoporteEmpresa');
+    input.disabled = (estado !== 'ABIERTA');
+    btn.disabled = (estado !== 'ABIERTA');
+
+    // Spinner inicial
+    const cont = document.getElementById('cajaMensajesSoporteEmpresa');
+    cont.innerHTML = '<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div><div>Cargando mensajes...</div></div>';
+
+    cargarMensajesSoporteEmpresa(idConv, false);
+
+    if (pollSoporte) clearInterval(pollSoporte);
+    pollSoporte = setInterval(() => {
+        if (idSoporteActivo === idConv) {
+            cargarMensajesSoporteEmpresa(idConv, true);
+        }
+    }, 4500);
+}
+
+async function cargarMensajesSoporteEmpresa(idConv, esPoll = false) {
+    if (peticionEnCursoSoporte && esPoll) return;
+    peticionEnCursoSoporte = true;
+
+    try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+        const resp = await fetch('${pageContext.request.contextPath}/chat?accion=mensajesSoporte&idConversacion=' + encodeURIComponent(idConv), {
+            signal: controller.signal,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        clearTimeout(timeoutId);
+
+        if (resp.status === 401) {
+            if (pollSoporte) clearInterval(pollSoporte);
+            const cont = document.getElementById('cajaMensajesSoporteEmpresa');
+            cont.innerHTML = '<div class="text-center py-5 text-danger"><i class="bi bi-shield-lock fs-1 d-block mb-2"></i>Tu sesión ha expirado.<div class="mt-2"><a href="${pageContext.request.contextPath}/login.jsp" class="btn btn-sm btn-primary rounded-pill">Iniciar Sesión</a></div></div>';
+            return;
+        }
+
+        if (!resp.ok) {
+            if (!esPoll) {
+                const cont = document.getElementById('cajaMensajesSoporteEmpresa');
+                cont.innerHTML = '<div class="text-center py-5 text-muted"><i class="bi bi-exclamation-circle text-warning fs-1 d-block mb-2"></i>No fue posible cargar la conversación.<div class="mt-2"><button type="button" class="btn btn-sm btn-outline-primary rounded-pill" onclick="cargarMensajesSoporteEmpresa(' + idConv + ', false)">Reintentar</button></div></div>';
+            }
+            return;
+        }
+
+        const data = await resp.json();
+        if (!data.exito) {
+            if (!esPoll) {
+                const cont = document.getElementById('cajaMensajesSoporteEmpresa');
+                cont.innerHTML = '<div class="text-center py-5 text-muted"><i class="bi bi-exclamation-triangle text-warning fs-1 d-block mb-2"></i>' + escapeHtmlJs(data.error || 'Error al cargar mensajes.') + '</div>';
+            }
+            return;
+        }
+
+        const cont = document.getElementById('cajaMensajesSoporteEmpresa');
+        if (data.mensajes.length === 0) {
+            cont.innerHTML = '<div class="text-center py-5 text-muted">Aún no hay mensajes en esta consulta.</div>';
+            return;
+        }
+
+        let html = '<div class="d-flex flex-column gap-3">';
+        data.mensajes.forEach(m => {
+            const esMio = (m.remitenteTipo === 'EMPRESA');
+            const alignClass = esMio ? 'align-self-end text-end' : 'align-self-start text-start';
+            const bgClass = esMio ? 'bg-primary text-white' : 'bg-white text-dark border shadow-sm';
+            const hora = m.fechaEnvio ? m.fechaEnvio.substring(11, 16) : '';
+            const fecha = m.fechaEnvio ? m.fechaEnvio.substring(0, 10) : '';
+
+            html += '<div class="' + alignClass + '" style="max-width: 82%;">' +
+                '<div class="small fw-semibold mb-1 text-secondary">' + (esMio ? 'Tú (Empresa)' : escapeHtmlJs(m.nombreRemitente)) + '</div>' +
+                '<div class="p-3 rounded-4 ' + bgClass + ' text-start" style="white-space: pre-wrap; word-break: break-word;">' +
+                escapeHtmlJs(m.mensaje) +
+                '</div>' +
+                '<div class="text-muted" style="font-size: 0.72rem; margin-top: 2px;">' +
+                fecha + ' ' + hora + (esMio ? (m.leido ? ' &bull; Leído por Admin' : ' &bull; Enviado') : '') +
+                '</div>' +
+                '</div>';
+        });
+        html += '</div>';
+
+        const scrollBottom = cont.scrollHeight - cont.scrollTop - cont.clientHeight < 80;
+        cont.innerHTML = html;
+        if (!esPoll || scrollBottom) {
+            cont.scrollTop = cont.scrollHeight;
+        }
+    } catch (e) {
+        if (!esPoll) {
+            const cont = document.getElementById('cajaMensajesSoporteEmpresa');
+            cont.innerHTML = '<div class="text-center py-5 text-muted"><i class="bi bi-wifi-off text-warning fs-1 d-block mb-2"></i>Tiempo de espera agotado al conectar con el servidor.<div class="mt-2"><button type="button" class="btn btn-sm btn-outline-primary rounded-pill" onclick="cargarMensajesSoporteEmpresa(' + idConv + ', false)">Reintentar</button></div></div>';
+        }
+    } finally {
+        peticionEnCursoSoporte = false;
+    }
+}
+
+async function enviarMensajeSoporteEmpresa(e) {
+    e.preventDefault();
+    if (!idSoporteActivo) return;
+    const input = document.getElementById('soporteInputTexto');
+    const msg = input.value.trim();
+    if (!msg) return;
+
+    const btn = document.getElementById('btnEnviarSoporteEmpresa');
+    btn.disabled = true;
+    input.disabled = true;
+
+    try {
+        const formData = new URLSearchParams();
+        formData.append('accion', 'enviarSoporte');
+        formData.append('idConversacion', idSoporteActivo);
+        formData.append('mensaje', msg);
+
+        const resp = await fetch('${pageContext.request.contextPath}/chat', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: formData.toString()
+        });
+
+        if (resp.status === 401) {
+            alert('Tu sesión ha expirado. Por favor inicia sesión nuevamente.');
+            window.location.href = '${pageContext.request.contextPath}/login.jsp';
+            return;
+        }
+
+        const data = await resp.json();
+        if (data.exito) {
+            input.value = '';
+            await cargarMensajesSoporteEmpresa(idSoporteActivo, false);
+            cargarConversacionesSoporteEmpresa();
+        } else {
+            alert(data.error || 'No se pudo enviar el mensaje.');
+            await cargarMensajesSoporteEmpresa(idSoporteActivo, false);
+        }
+    } catch (err) {
+        alert('Error de conexión al enviar el mensaje.');
+    } finally {
+        btn.disabled = false;
+        input.disabled = false;
+        input.focus();
+    }
+}
+
+async function crearTicketSoporteEmpresa(e) {
+    e.preventDefault();
+    const asunto = document.getElementById('soporteNuevoAsunto').value.trim();
+    const mensaje = document.getElementById('soporteNuevoMensaje').value.trim();
+    if (!asunto || !mensaje) return;
+
+    const btn = document.getElementById('btnCrearTicketSoporte');
+    btn.disabled = true;
+
+    try {
+        const formData = new URLSearchParams();
+        formData.append('accion', 'crearSoporte');
+        formData.append('asunto', asunto);
+        formData.append('mensaje', mensaje);
+
+        const resp = await fetch('${pageContext.request.contextPath}/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData.toString()
+        });
+        const data = await resp.json();
+        if (data.exito) {
+            document.getElementById('soporteNuevoAsunto').value = '';
+            document.getElementById('soporteNuevoMensaje').value = '';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalNuevoTicketSoporte')).hide();
+            cambiarSeccionEmpresa('soporte');
+            cargarConversacionesSoporteEmpresa();
+            seleccionarTicketSoporteEmpresa(data.idConversacion, asunto, 'ABIERTA');
+        } else {
+            alert(data.error || 'Error al crear la consulta.');
+        }
+    } catch (err) {
+        alert('Error de conexión.');
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+function limpiarPanelChatSoporteEmpresa() {
+    idSoporteActivo = null;
+    document.getElementById('soporteConversacionIdActiva').value = '';
+    document.getElementById('soporteTituloActivo').innerHTML = '<i class="bi bi-headset"></i><span>Selecciona una consulta</span>';
+    document.getElementById('soporteSubtituloActivo').textContent = 'Conversación oficial con Administrador';
+    const badge = document.getElementById('soporteEstadoBadge');
+    badge.textContent = '—';
+    badge.className = 'badge bg-secondary rounded-pill px-3 py-1';
+    document.getElementById('soporteInputTexto').disabled = true;
+    document.getElementById('btnEnviarSoporteEmpresa').disabled = true;
+    document.getElementById('cajaMensajesSoporteEmpresa').innerHTML = '<div class="text-center py-5 text-muted"><i class="bi bi-chat-square-text fs-1 d-block mb-2 text-secondary opacity-50"></i>Selecciona un ticket del panel izquierdo para ver los mensajes.</div>';
+}
+
+async function confirmarEliminarTicketEmpresa(idConv, asunto) {
+    const mensaje = '¿Estás seguro de que deseas eliminar este ticket? Esta acción eliminará también su historial de mensajes.';
+    if (!confirm(mensaje)) {
+        return;
+    }
+
+    try {
+        const formData = new URLSearchParams();
+        formData.append('accion', 'eliminarTicketSoporte');
+        formData.append('idConversacion', idConv);
+
+        const resp = await fetch('${pageContext.request.contextPath}/chat', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: formData.toString()
+        });
+
+        if (resp.status === 401) {
+            alert('Tu sesión ha expirado.');
+            window.location.href = '${pageContext.request.contextPath}/login.jsp';
+            return;
+        }
+
+        const data = await resp.json();
+        if (data.exito) {
+            if (idSoporteActivo === idConv) {
+                limpiarPanelChatSoporteEmpresa();
+            }
+            await cargarConversacionesSoporteEmpresa();
+        } else {
+            alert(data.error || 'No se pudo eliminar el ticket.');
+        }
+    } catch (e) {
+        alert('Error de conexión al eliminar el ticket.');
+    }
+}
+
+function escapeHtmlJs(text) {
+    if (!text) return '';
+    return text.replace(/&/g, "&amp;")
+               .replace(/</g, "&lt;")
+               .replace(/>/g, "&gt;")
+               .replace(/"/g, "&quot;")
+               .replace(/'/g, "&#039;");
+}
+
+window.confirmarEliminarTicketEmpresa = confirmarEliminarTicketEmpresa;
+window.limpiarPanelChatSoporteEmpresa = limpiarPanelChatSoporteEmpresa;
+window.abrirChatPostulacionEmpresa = abrirChatPostulacionEmpresa;
+window.enviarMensajeChatPostulacionEmpresa = enviarMensajeChatPostulacionEmpresa;
+window.cargarConversacionesSoporteEmpresa = cargarConversacionesSoporteEmpresa;
+window.seleccionarTicketSoporteEmpresa = seleccionarTicketSoporteEmpresa;
+window.enviarMensajeSoporteEmpresa = enviarMensajeSoporteEmpresa;
+window.crearTicketSoporteEmpresa = crearTicketSoporteEmpresa;
 window.cambiarSeccionEmpresa = cambiarSeccionEmpresa;
 window.verPostulantesDeOferta = verPostulantesDeOferta;
 window.filtrarOfertasEmpresa = filtrarOfertasEmpresa;

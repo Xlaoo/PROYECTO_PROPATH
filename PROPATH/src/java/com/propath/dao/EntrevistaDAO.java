@@ -116,6 +116,52 @@ public class EntrevistaDAO {
         return null;
     }
 
+    public List<Entrevista> listarRecordatoriosEstudiante(int idEstudiante) {
+        List<Entrevista> lista = new ArrayList<>();
+        String sql = BASE_SELECT
+                + "WHERE est.id_estudiante = ? "
+                + "AND en.fecha BETWEEN CURDATE() AND (CURDATE() + INTERVAL 1 DAY) "
+                + "AND en.estado IN ('PROGRAMADA', 'CONFIRMADA') "
+                + "ORDER BY en.fecha ASC, en.hora ASC";
+
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, idEstudiante);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearEntrevista(rs));
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return lista;
+    }
+
+    public List<Entrevista> listarRecordatoriosEmpresa(int idEmpresa) {
+        List<Entrevista> lista = new ArrayList<>();
+        String sql = BASE_SELECT
+                + "WHERE emp.id_empresa = ? "
+                + "AND en.fecha BETWEEN CURDATE() AND (CURDATE() + INTERVAL 1 DAY) "
+                + "AND en.estado IN ('PROGRAMADA', 'CONFIRMADA') "
+                + "ORDER BY en.fecha ASC, en.hora ASC";
+
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, idEmpresa);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearEntrevista(rs));
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return lista;
+    }
+
     public boolean tieneEntrevistaActiva(int idPostulacion) {
         String sql = "SELECT 1 FROM entrevistas WHERE id_postulacion = ? AND estado <> 'CANCELADA' LIMIT 1";
         try (Connection conn = ConexionBD.getConexion();

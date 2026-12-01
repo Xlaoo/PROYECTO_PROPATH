@@ -3753,6 +3753,12 @@ body.modal-open {
   color: #b91c1c;
 }
 
+.step-pipeline-node.interview {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
 .offer-meta-chip {
   display: inline-flex;
   align-items: center;

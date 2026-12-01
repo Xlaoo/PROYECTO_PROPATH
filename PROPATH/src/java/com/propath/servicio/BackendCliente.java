@@ -151,6 +151,14 @@ public class BackendCliente {
         return new EntrevistaDAO().listarPorEstudiante(idEstudiante);
     }
 
+    public static List<Entrevista> listarRecordatoriosEstudiante(int idEstudiante) {
+        return new EntrevistaDAO().listarRecordatoriosEstudiante(idEstudiante);
+    }
+
+    public static List<Entrevista> listarRecordatoriosEmpresa(int idEmpresa) {
+        return new EntrevistaDAO().listarRecordatoriosEmpresa(idEmpresa);
+    }
+
     public static List<DocumentoEstudiante> listarDocumentosEstudiante(int idEstudiante) {
         return new DocumentoEstudianteDAO().listarPorEstudiante(idEstudiante);
     }

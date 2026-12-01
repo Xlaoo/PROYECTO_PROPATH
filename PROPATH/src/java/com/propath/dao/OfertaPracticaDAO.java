@@ -12,12 +12,26 @@ import java.util.List;
 
 public class OfertaPracticaDAO {
 
+    public void sincronizarOfertasVencidas() {
+        String sql = "UPDATE ofertas_practicas "
+                   + "SET estado = 'CERRADA' "
+                   + "WHERE estado = 'ACTIVA' AND fecha_limite IS NOT NULL AND fecha_limite < CURDATE()";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
     public List<OfertaPractica> listarTodas() {
+        sincronizarOfertasVencidas();
         List<OfertaPractica> lista = new ArrayList<>();
         String sql = "SELECT o.id_oferta, o.id_empresa, o.titulo, o.descripcion, o.requisitos, o.carrera, "
                    + "o.modalidad, o.vacantes, o.fecha_publicacion, o.fecha_limite, o.estado, o.ubicacion, o.remuneracion, "
+                   + "o.ciclo_convocatoria, "
                    + "e.razon_social AS empresa, "
-                   + "(SELECT COUNT(*) FROM postulaciones p WHERE p.id_oferta = o.id_oferta) AS total_postulaciones "
+                   + "(SELECT COUNT(*) FROM postulaciones p WHERE p.id_oferta = o.id_oferta AND p.ciclo_convocatoria = o.ciclo_convocatoria) AS total_postulaciones "
                    + "FROM ofertas_practicas o "
                    + "INNER JOIN empresas e ON o.id_empresa = e.id_empresa "
                    + "ORDER BY o.id_oferta DESC";
@@ -36,11 +50,13 @@ public class OfertaPracticaDAO {
     }
 
     public List<OfertaPractica> listarActivas() {
+        sincronizarOfertasVencidas();
         List<OfertaPractica> lista = new ArrayList<>();
         String sql = "SELECT o.id_oferta, o.id_empresa, o.titulo, o.descripcion, o.requisitos, o.carrera, "
                    + "o.modalidad, o.vacantes, o.fecha_publicacion, o.fecha_limite, o.estado, o.ubicacion, o.remuneracion, "
+                   + "o.ciclo_convocatoria, "
                    + "e.razon_social AS empresa, "
-                   + "(SELECT COUNT(*) FROM postulaciones p WHERE p.id_oferta = o.id_oferta) AS total_postulaciones "
+                   + "(SELECT COUNT(*) FROM postulaciones p WHERE p.id_oferta = o.id_oferta AND p.ciclo_convocatoria = o.ciclo_convocatoria) AS total_postulaciones "
                    + "FROM ofertas_practicas o "
                    + "INNER JOIN empresas e ON o.id_empresa = e.id_empresa "
                    + "INNER JOIN usuarios u ON e.id_usuario = u.id_usuario "
@@ -62,11 +78,13 @@ public class OfertaPracticaDAO {
     }
 
     public List<OfertaPractica> listarPorEmpresa(int idEmpresa) {
+        sincronizarOfertasVencidas();
         List<OfertaPractica> lista = new ArrayList<>();
         String sql = "SELECT o.id_oferta, o.id_empresa, o.titulo, o.descripcion, o.requisitos, o.carrera, "
                    + "o.modalidad, o.vacantes, o.fecha_publicacion, o.fecha_limite, o.estado, o.ubicacion, o.remuneracion, "
+                   + "o.ciclo_convocatoria, "
                    + "e.razon_social AS empresa, "
-                   + "(SELECT COUNT(*) FROM postulaciones p WHERE p.id_oferta = o.id_oferta) AS total_postulaciones "
+                   + "(SELECT COUNT(*) FROM postulaciones p WHERE p.id_oferta = o.id_oferta AND p.ciclo_convocatoria = o.ciclo_convocatoria) AS total_postulaciones "
                    + "FROM ofertas_practicas o "
                    + "INNER JOIN empresas e ON o.id_empresa = e.id_empresa "
                    + "WHERE o.id_empresa = ? "
@@ -90,8 +108,9 @@ public class OfertaPracticaDAO {
     public OfertaPractica obtenerPorId(int idOferta) {
         String sql = "SELECT o.id_oferta, o.id_empresa, o.titulo, o.descripcion, o.requisitos, o.carrera, "
                    + "o.modalidad, o.vacantes, o.fecha_publicacion, o.fecha_limite, o.estado, o.ubicacion, o.remuneracion, "
+                   + "o.ciclo_convocatoria, "
                    + "e.razon_social AS empresa, "
-                   + "(SELECT COUNT(*) FROM postulaciones p WHERE p.id_oferta = o.id_oferta) AS total_postulaciones "
+                   + "(SELECT COUNT(*) FROM postulaciones p WHERE p.id_oferta = o.id_oferta AND p.ciclo_convocatoria = o.ciclo_convocatoria) AS total_postulaciones "
                    + "FROM ofertas_practicas o "
                    + "INNER JOIN empresas e ON o.id_empresa = e.id_empresa "
                    + "WHERE o.id_oferta = ?";
@@ -163,7 +182,8 @@ public class OfertaPracticaDAO {
         }
 
         String sql = "UPDATE ofertas_practicas SET titulo = ?, descripcion = ?, requisitos = ?, carrera = ?, "
-                   + "modalidad = ?, vacantes = ?, fecha_limite = ?, estado = ?, ubicacion = ?, remuneracion = ? "
+                   + "modalidad = ?, vacantes = ?, fecha_limite = ?, estado = ?, ubicacion = ?, remuneracion = ?, "
+                   + "ciclo_convocatoria = ? "
                    + "WHERE id_oferta = ?";
 
         try (Connection conn = ConexionBD.getConexion();
@@ -179,7 +199,8 @@ public class OfertaPracticaDAO {
             ps.setString(8, oferta.getEstado() != null ? oferta.getEstado().trim().toUpperCase() : "ACTIVA");
             ps.setString(9, oferta.getUbicacion() != null ? oferta.getUbicacion().trim() : "");
             ps.setString(10, oferta.getRemuneracion() != null ? oferta.getRemuneracion().trim() : "");
-            ps.setInt(11, oferta.getId());
+            ps.setInt(11, oferta.getCicloConvocatoria() > 0 ? oferta.getCicloConvocatoria() : 1);
+            ps.setInt(12, oferta.getId());
 
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -284,6 +305,10 @@ public class OfertaPracticaDAO {
         o.setEmpresa(rs.getString("empresa"));
         try {
             o.setTotalPostulaciones(rs.getInt("total_postulaciones"));
+        } catch (SQLException ignored) {
+        }
+        try {
+            o.setCicloConvocatoria(rs.getInt("ciclo_convocatoria"));
         } catch (SQLException ignored) {
         }
         return o;

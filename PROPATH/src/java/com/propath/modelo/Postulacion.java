@@ -20,6 +20,14 @@ public class Postulacion implements Serializable {
     private String carreraEstudiante;
     private String universidadEstudiante;
     private boolean cvDisponible;
+    private String fotoPerfilEstudiante;
+    private boolean primerMensajeEnviado;
+    private boolean tieneEntrevista;
+    private String fechaEntrevista;
+    private String horaEntrevista;
+    private String modalidadEntrevista;
+    private String estadoEntrevista;
+    private int cicloConvocatoria = 1;
 
     public Postulacion() {
     }
@@ -144,5 +152,69 @@ public class Postulacion implements Serializable {
 
     public void setCvDisponible(boolean cvDisponible) {
         this.cvDisponible = cvDisponible;
+    }
+
+    public String getFotoPerfilEstudiante() {
+        return fotoPerfilEstudiante != null ? fotoPerfilEstudiante : "";
+    }
+
+    public void setFotoPerfilEstudiante(String fotoPerfilEstudiante) {
+        this.fotoPerfilEstudiante = fotoPerfilEstudiante;
+    }
+
+    public boolean isPrimerMensajeEnviado() {
+        return primerMensajeEnviado;
+    }
+
+    public void setPrimerMensajeEnviado(boolean primerMensajeEnviado) {
+        this.primerMensajeEnviado = primerMensajeEnviado;
+    }
+
+    public boolean isTieneEntrevista() {
+        return tieneEntrevista;
+    }
+
+    public void setTieneEntrevista(boolean tieneEntrevista) {
+        this.tieneEntrevista = tieneEntrevista;
+    }
+
+    public String getFechaEntrevista() {
+        return fechaEntrevista;
+    }
+
+    public void setFechaEntrevista(String fechaEntrevista) {
+        this.fechaEntrevista = fechaEntrevista;
+    }
+
+    public String getHoraEntrevista() {
+        return horaEntrevista;
+    }
+
+    public void setHoraEntrevista(String horaEntrevista) {
+        this.horaEntrevista = horaEntrevista;
+    }
+
+    public String getModalidadEntrevista() {
+        return modalidadEntrevista;
+    }
+
+    public void setModalidadEntrevista(String modalidadEntrevista) {
+        this.modalidadEntrevista = modalidadEntrevista;
+    }
+
+    public String getEstadoEntrevista() {
+        return estadoEntrevista;
+    }
+
+    public void setEstadoEntrevista(String estadoEntrevista) {
+        this.estadoEntrevista = estadoEntrevista;
+    }
+
+    public int getCicloConvocatoria() {
+        return cicloConvocatoria;
+    }
+
+    public void setCicloConvocatoria(int cicloConvocatoria) {
+        this.cicloConvocatoria = cicloConvocatoria;
     }
 }

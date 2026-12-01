@@ -8,6 +8,7 @@ import com.propath.dao.EntrevistaDAO;
 import com.propath.dao.OfertaPracticaDAO;
 import com.propath.dao.PostulacionDAO;
 import com.propath.dao.UsuarioDAO;
+import com.propath.dao.CatalogoDAO;
 import com.propath.modelo.DocumentoEstudiante;
 import com.propath.modelo.Empresa;
 import com.propath.modelo.Entrevista;
@@ -39,6 +40,7 @@ public class OfertaEmpresaServlet extends HttpServlet {
     private final transient EntrevistaDAO entrevistaDAO = new EntrevistaDAO();
     private final transient DocumentoEstudianteDAO documentoDAO = new DocumentoEstudianteDAO();
     private final transient UsuarioDAO usuarioDAO = new UsuarioDAO();
+    private final transient CatalogoDAO catalogoDAO = new CatalogoDAO();
 
     private String escaparJson(String s) {
         if (s == null) return "";
@@ -195,6 +197,7 @@ public class OfertaEmpresaServlet extends HttpServlet {
         sb.append("\"cvDisponible\":").append(cvDisponible).append(",");
         sb.append("\"idPostulacion\":").append(idPostulacion).append(",");
         sb.append("\"idEstudiante\":").append(idEstudiante).append(",");
+        sb.append("\"fotoPerfil\":\"").append(escaparJson(est != null && est.getFotoPerfil() != null ? est.getFotoPerfil() : "")).append("\",");
         sb.append("\"estudiante\":\"").append(escaparJson(est != null && est.getNombreCompleto() != null ? est.getNombreCompleto() : (post != null ? post.getEstudiante() : ""))).append("\",");
         sb.append("\"correo\":\"").append(escaparJson(est != null ? est.getCorreo() : "")).append("\",");
         sb.append("\"universidad\":\"").append(escaparJson(est != null ? est.getUniversidad() : "")).append("\",");
@@ -346,6 +349,30 @@ public class OfertaEmpresaServlet extends HttpServlet {
                 return;
             }
 
+            // Reglas de ciclo de convocatoria:
+            // Si la oferta estaba CERRADA/INACTIVA o vencida (< hoy), y ahora se publica con fecha vigente,
+            // se incrementa el ciclo de convocatoria para archivar lógicamente las postulaciones previas
+            // y permitir que la nueva convocatoria reciba nuevas postulaciones sin mezclar historial.
+            java.time.LocalDate hoyLocal = java.time.LocalDate.now();
+            boolean estabaInactivaOCerrada = !"ACTIVA".equalsIgnoreCase(existente.getEstado());
+            boolean estabaVencida = false;
+            if (existente.getFechaLimite() != null && !existente.getFechaLimite().trim().isEmpty()) {
+                try {
+                    estabaVencida = java.time.LocalDate.parse(existente.getFechaLimite().trim()).isBefore(hoyLocal);
+                } catch (Exception ignored) {}
+            }
+
+            boolean nuevaFechaEsFuturaOValida = false;
+            try {
+                nuevaFechaEsFuturaOValida = !java.time.LocalDate.parse(fechaLimite.trim()).isBefore(hoyLocal);
+            } catch (Exception ignored) {}
+
+            boolean esNuevaConvocatoria = (estabaInactivaOCerrada || estabaVencida) && nuevaFechaEsFuturaOValida;
+            if (esNuevaConvocatoria) {
+                existente.setCicloConvocatoria(existente.getCicloConvocatoria() + 1);
+                existente.setEstado("ACTIVA");
+            }
+
             existente.setTitulo(titulo.trim());
             existente.setDescripcion(descripcion != null ? descripcion.trim() : "");
             existente.setRequisitos(requisitos != null ? requisitos.trim() : "");
@@ -358,7 +385,17 @@ public class OfertaEmpresaServlet extends HttpServlet {
 
             boolean ok = ofertaDAO.actualizar(existente);
             if (ok) {
-                redirectDashboard(request, response, "exito", "actualizada", "ofertas");
+                String[] carrerasArr = request.getParameterValues("carrerasSeleccionadas");
+                if (carrerasArr != null && carrerasArr.length > 0) {
+                    java.util.List<Integer> idCarreras = new java.util.ArrayList<>();
+                    for (String cIdStr : carrerasArr) {
+                        try {
+                            idCarreras.add(Integer.parseInt(cIdStr.trim()));
+                        } catch (Exception ignored) {}
+                    }
+                    catalogoDAO.sincronizarCarrerasOferta(id, idCarreras, carrera.trim());
+                }
+                redirectDashboard(request, response, "exito", esNuevaConvocatoria ? "nueva_convocatoria_publicada" : "actualizada", "ofertas");
             } else {
                 redirectDashboard(request, response, "error", "Error al actualizar la oferta.", "ofertas");
             }
@@ -390,6 +427,17 @@ public class OfertaEmpresaServlet extends HttpServlet {
                     redirectDashboard(request, response, "error", "Actualiza la fecha límite de la oferta antes de reactivarla.", "ofertas");
                     return;
                 }
+                // Si la oferta estaba CERRADA o vencida y ahora se reactiva con fecha vigente,
+                // inicia un nuevo ciclo de convocatoria para permitir nuevas postulaciones
+                existente.setCicloConvocatoria(existente.getCicloConvocatoria() + 1);
+                existente.setEstado("ACTIVA");
+                boolean ok = ofertaDAO.actualizar(existente);
+                if (ok) {
+                    redirectDashboard(request, response, "exito", "nueva_convocatoria_publicada", "ofertas");
+                } else {
+                    redirectDashboard(request, response, "error", "No se pudo reactivar la oferta.", "ofertas");
+                }
+                return;
             }
             boolean ok = ofertaDAO.actualizarEstado(id, nuevoEstado.toUpperCase());
             if (ok) {
@@ -663,6 +711,16 @@ public class OfertaEmpresaServlet extends HttpServlet {
             int idGenerado = ofertaDAO.crear(nuevaOferta);
 
             if (idGenerado > 0) {
+                String[] carrerasArr = request.getParameterValues("carrerasSeleccionadas");
+                if (carrerasArr != null && carrerasArr.length > 0) {
+                    java.util.List<Integer> idCarreras = new java.util.ArrayList<>();
+                    for (String cIdStr : carrerasArr) {
+                        try {
+                            idCarreras.add(Integer.parseInt(cIdStr.trim()));
+                        } catch (Exception ignored) {}
+                    }
+                    catalogoDAO.sincronizarCarrerasOferta(idGenerado, idCarreras, carrera.trim());
+                }
                 redirectDashboard(request, response, "exito", "publicada", "ofertas");
                 return;
             } else {

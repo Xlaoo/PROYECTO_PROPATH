@@ -2,6 +2,7 @@ package com.propath.dao;
 
 import com.propath.conexion.ConexionBD;
 import com.propath.modelo.DocumentoEstudiante;
+import com.propath.modelo.Estudiante;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -31,6 +32,130 @@ public class DocumentoEstudianteDAO {
             e.printStackTrace();
         }
         return lista;
+    }
+
+    // =========================================================================
+    // FOTOGRAFÍA DE PERFIL (MEJORA 6)
+    // =========================================================================
+
+    public String guardarFotoPerfil(int idEstudiante, byte[] contenidoPng) {
+        if (idEstudiante <= 0) {
+            return "ID de estudiante no válido.";
+        }
+        if (contenidoPng == null || contenidoPng.length < 8) {
+            return "El archivo seleccionado no contiene datos válidos.";
+        }
+        // Firma mágica PNG obligatoria: 89 50 4E 47 0D 0A 1A 0A
+        if ((contenidoPng[0] & 0xFF) != 0x89 ||
+            (contenidoPng[1] & 0xFF) != 0x50 ||
+            (contenidoPng[2] & 0xFF) != 0x4E ||
+            (contenidoPng[3] & 0xFF) != 0x47 ||
+            (contenidoPng[4] & 0xFF) != 0x0D ||
+            (contenidoPng[5] & 0xFF) != 0x0A ||
+            (contenidoPng[6] & 0xFF) != 0x1A ||
+            (contenidoPng[7] & 0xFF) != 0x0A) {
+            return "El archivo no es una imagen PNG válida (firma de archivo incorrecta).";
+        }
+        // Límite de tamaño: 3 MB
+        if (contenidoPng.length > 3 * 1024 * 1024) {
+            return "La fotografía supera el tamaño máximo permitido de 3 MB.";
+        }
+
+        // Validar que realmente sea decodificable como imagen
+        try {
+            java.io.ByteArrayInputStream bais = new java.io.ByteArrayInputStream(contenidoPng);
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(bais);
+            if (img == null) {
+                return "No se pudo procesar la imagen PNG. El archivo podría estar corrupto.";
+            }
+            if (img.getWidth() > 3000 || img.getHeight() > 3000) {
+                return "Las dimensiones de la imagen son excesivas (máximo 3000x3000 px).";
+            }
+        } catch (Exception e) {
+            return "Error al verificar la estructura de la imagen: " + e.getMessage();
+        }
+
+        String storageDir = obtenerDirectorioFotos();
+        java.io.File dir = new java.io.File(storageDir);
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+
+        // Obtener foto anterior para borrarla físicamente
+        EstudianteDAO estDAO = new EstudianteDAO();
+        Estudiante est = estDAO.obtenerPorId(idEstudiante);
+        String oldFoto = (est != null && est.getFotoPerfil() != null) ? est.getFotoPerfil().trim() : null;
+
+        String safeFileName = "foto_est_" + idEstudiante + "_" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 10) + ".png";
+        java.io.File targetFile = new java.io.File(dir, safeFileName);
+
+        try {
+            java.nio.file.Files.write(targetFile.toPath(), contenidoPng);
+        } catch (java.io.IOException e) {
+            return "Error al almacenar la imagen en el servidor: " + e.getMessage();
+        }
+
+        boolean ok = estDAO.actualizarFotoPerfil(idEstudiante, safeFileName);
+        if (ok) {
+            if (oldFoto != null && !oldFoto.isEmpty()) {
+                java.io.File oldF = new java.io.File(dir, oldFoto);
+                if (oldF.exists() && oldF.isFile()) {
+                    oldF.delete();
+                }
+            }
+            return null;
+        } else {
+            if (targetFile.exists()) targetFile.delete();
+            return "Error al actualizar la referencia de la fotografía en base de datos.";
+        }
+    }
+
+    public byte[] obtenerBytesFotoPerfil(String nombreArchivo) {
+        if (nombreArchivo == null || nombreArchivo.trim().isEmpty()) {
+            return null;
+        }
+        // Protección contra path traversal
+        String safeName = new java.io.File(nombreArchivo).getName();
+        String storageDir = obtenerDirectorioFotos();
+        java.io.File file = new java.io.File(storageDir, safeName);
+        if (!file.exists() || !file.isFile()) {
+            return null;
+        }
+        try {
+            return java.nio.file.Files.readAllBytes(file.toPath());
+        } catch (java.io.IOException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    public boolean eliminarFotoPerfil(int idEstudiante) {
+        if (idEstudiante <= 0) return false;
+        EstudianteDAO estDAO = new EstudianteDAO();
+        Estudiante est = estDAO.obtenerPorId(idEstudiante);
+        if (est == null) return false;
+
+        String foto = est.getFotoPerfil();
+        if (foto != null && !foto.trim().isEmpty()) {
+            String storageDir = obtenerDirectorioFotos();
+            java.io.File f = new java.io.File(storageDir, new java.io.File(foto).getName());
+            if (f.exists() && f.isFile()) {
+                f.delete();
+            }
+        }
+        return estDAO.actualizarFotoPerfil(idEstudiante, null);
+    }
+
+    private String obtenerDirectorioFotos() {
+        String customDir = System.getProperty("PROPATH_STORAGE_DIR");
+        if (customDir != null && !customDir.trim().isEmpty()) {
+            return java.nio.file.Paths.get(customDir.trim(), "fotos").toString();
+        }
+        java.io.File legacyDir = new java.io.File("D:\\PROYECTO_PROPATH");
+        if (legacyDir.exists() && legacyDir.isDirectory()) {
+            return "D:\\PROYECTO_PROPATH\\PROPATH\\storage\\fotos";
+        }
+        return java.nio.file.Paths.get(System.getProperty("user.home"), "propath_storage", "fotos").toString();
     }
 
     public DocumentoEstudiante obtenerCvEstudiante(int idEstudiante) {
