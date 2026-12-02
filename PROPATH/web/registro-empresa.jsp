@@ -55,7 +55,7 @@
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label small fw-semibold text-secondary">RUC (11 dígitos) *</label>
-                            <input type="text" class="form-control" name="ruc" pattern="[0-9]{11}" maxlength="11" placeholder="20123456789" 
+                            <input type="text" class="form-control" name="ruc" pattern="[0-9]{11}" maxlength="11" placeholder="11 dígitos" 
                                    value="<%= request.getAttribute("ruc") != null ? request.getAttribute("ruc") : "" %>" required>
                         </div>
                     </div>
@@ -103,8 +103,8 @@
                             <input type="password" class="form-control" name="contrasena" placeholder="Mínimo 8 caracteres (letras y números)" minlength="8" required>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label small fw-semibold text-secondary">Teléfono (7 a 9 dígitos)</label>
-                            <input type="tel" class="form-control" name="telefono" placeholder="987654321" pattern="[0-9]{7,9}" maxlength="9"
+                            <label class="form-label small fw-semibold text-secondary">Celular</label>
+                            <input type="tel" class="form-control" name="telefono" placeholder="9XXXXXXXX" pattern="[0-9]{7,9}" maxlength="9"
                                    value="<%= request.getAttribute("telefono") != null ? request.getAttribute("telefono") : "" %>">
                         </div>
                     </div>

@@ -578,7 +578,7 @@
                                 <h3 class="h5 fw-bold text-dark mb-1"><%= escaparHtml(razon) %></h3>
                                 <p class="small text-muted mb-3"><i class="bi bi-envelope me-1"></i><%= escaparHtml(usuario.getCorreo()) %></p>
                                 <div class="small text-secondary mb-2"><i class="bi bi-card-text me-2 text-primary"></i><strong>RUC:</strong> <%= miEmpresa != null && miEmpresa.getRuc() != null ? escaparHtml(miEmpresa.getRuc()) : "—" %></div>
-                                <div class="small text-secondary mb-2"><i class="bi bi-telephone me-2 text-primary"></i><strong>Teléfono:</strong> <%= (miEmpresa != null && miEmpresa.getTelefono() != null && !miEmpresa.getTelefono().isEmpty()) ? escaparHtml(miEmpresa.getTelefono()) : "No registrado" %></div>
+                                <div class="small text-secondary mb-2"><i class="bi bi-telephone me-2 text-primary"></i><strong>Celular:</strong> <%= (miEmpresa != null && miEmpresa.getTelefono() != null && !miEmpresa.getTelefono().isEmpty()) ? escaparHtml(miEmpresa.getTelefono()) : "No registrado" %></div>
                                 <div class="small text-secondary mb-2"><i class="bi bi-geo-alt me-2 text-primary"></i><strong>Dirección:</strong> <%= (miEmpresa != null && miEmpresa.getDireccion() != null && !miEmpresa.getDireccion().isEmpty()) ? escaparHtml(miEmpresa.getDireccion()) : "No registrada" %></div>
                                 <% if (miEmpresa != null && miEmpresa.getDescripcion() != null && !miEmpresa.getDescripcion().isEmpty()) { %>
                                 <div class="small text-muted mt-2 pt-2 border-top"><%= escaparHtml(miEmpresa.getDescripcion()) %></div>
@@ -850,6 +850,7 @@
                                         %>
                                         <form action="${pageContext.request.contextPath}/empresa/oferta" method="POST" class="m-0"
                                               onsubmit="event.preventDefault(); const f = this; mostrarModalConfirmacion('<%= estaActiva ? "Cerrar Convocatoria" : "Reactivar Convocatoria" %>', '<%= estaActiva ? "¿Deseas cerrar esta oferta para dejar de recibir postulaciones?" : "¿Deseas reactivar esta oferta para volver a recibir postulaciones?" %>', function(){ f.submit(); });">
+                                            <input type="hidden" name="csrfToken" value="<%= session.getAttribute("csrfToken") != null ? session.getAttribute("csrfToken") : "" %>">
                                             <input type="hidden" name="accion" value="cambiarEstadoOferta">
                                             <input type="hidden" name="id" value="<%= o.getId() %>">
                                             <input type="hidden" name="nuevoEstado" value="<%= estaActiva ? "CERRADA" : "ACTIVA" %>">
@@ -860,6 +861,7 @@
                                         <% } %>
                                         <form action="${pageContext.request.contextPath}/empresa/oferta" method="POST" class="m-0"
                                               onsubmit="event.preventDefault(); const f = this; mostrarModalConfirmacion('Eliminar Oferta', '¿Seguro que deseas eliminar esta oferta de práctica? Si ya tiene postulantes, se cerrará para proteger el historial.', function(){ f.submit(); });">
+                                            <input type="hidden" name="csrfToken" value="<%= session.getAttribute("csrfToken") != null ? session.getAttribute("csrfToken") : "" %>">
                                             <input type="hidden" name="accion" value="eliminar">
                                             <input type="hidden" name="id" value="<%= o.getId() %>">
                                             <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3" <%= !puedeOperar ? "disabled" : "" %>>
@@ -1770,7 +1772,7 @@
                             <input type="text" class="form-control" name="ruc" value="<%= miEmpresa != null ? escaparHtml(miEmpresa.getRuc()) : "" %>" pattern="[0-9]{11}" maxlength="11" inputmode="numeric" required>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label small fw-semibold">Teléfono</label>
+                            <label class="form-label small fw-semibold">Celular</label>
                             <input type="text" class="form-control" name="telefono" value="<%= miEmpresa != null ? escaparHtml(miEmpresa.getTelefono()) : "" %>">
                         </div>
                         <div class="col-12">
@@ -3391,7 +3393,7 @@ window.cambiarModalidadEntrevista = cambiarModalidadEntrevista;
 </script>
 <script src="${pageContext.request.contextPath}/js/bootstrap6-compat.js"></script>
     <script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
-<script type="module" src="${pageContext.request.contextPath}/js/script.js"></script>
+<script src="${pageContext.request.contextPath}/js/script.js"></script>
 <%@include file="/includes/modal-cambio-correo.jsp"%>
 <script src="${pageContext.request.contextPath}/js/csrf-protection.js"></script>
 <script src="${pageContext.request.contextPath}/js/mejoras-grupos-3-4.js"></script>

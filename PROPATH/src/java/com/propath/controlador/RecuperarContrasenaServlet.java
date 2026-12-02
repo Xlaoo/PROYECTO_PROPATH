@@ -66,6 +66,16 @@ public class RecuperarContrasenaServlet extends HttpServlet {
             return;
         }
 
+        String ip = com.propath.conexion.SeguridadUtil.obtenerIpCliente(request);
+        long segBloqueoIp = new com.propath.dao.ControlIntentosLoginDAO().obtenerSegundosBloqueoPorIp(ip);
+        if (segBloqueoIp > 0) {
+            request.setAttribute("segundosBloqueo", segBloqueoIp);
+            request.setAttribute("error", String.format("Acceso bloqueado temporalmente desde esta IP. Intenta nuevamente en %02d:%02d.", segBloqueoIp / 60, segBloqueoIp % 60));
+            request.setAttribute("paso", "1");
+            mostrar(request, response);
+            return;
+        }
+
         String accion = request.getParameter("accion");
         if (accion == null) accion = "";
 
@@ -243,10 +253,10 @@ public class RecuperarContrasenaServlet extends HttpServlet {
         String nueva = request.getParameter("nuevaContrasena");
         String confirmar = request.getParameter("confirmarContrasena");
 
-        if (nueva == null || nueva.length() < 8) {
+        if (!com.propath.conexion.SeguridadUtil.esContrasenaSegura(nueva)) {
             session.setAttribute("recuperacionTokenReset", auth.token);
             request.setAttribute("tokenReset", auth.token);
-            request.setAttribute("error", "La contraseña debe tener al menos 8 caracteres.");
+            request.setAttribute("error", "La contraseña debe tener mínimo 8 caracteres, al menos una letra, un número y un carácter especial.");
             request.setAttribute("correo", auth.correo);
             request.setAttribute("paso", "3");
             mostrar(request, response);

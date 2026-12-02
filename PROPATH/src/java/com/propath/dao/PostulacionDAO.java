@@ -76,7 +76,7 @@ public class PostulacionDAO {
 
     public List<Postulacion> listarPorEmpresa(int idEmpresa) {
         List<Postulacion> lista = new ArrayList<>();
-        String sql = BASE_SELECT + "WHERE o.id_empresa = ? ORDER BY p.id_postulacion DESC";
+        String sql = BASE_SELECT + "WHERE o.id_empresa = ? AND p.ciclo_convocatoria = o.ciclo_convocatoria AND o.estado = 'ACTIVA' ORDER BY p.id_postulacion DESC";
 
         try (Connection conn = ConexionBD.getConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -95,7 +95,7 @@ public class PostulacionDAO {
 
     public List<Postulacion> listarPorOferta(int idOferta) {
         List<Postulacion> lista = new ArrayList<>();
-        String sql = BASE_SELECT + "WHERE p.id_oferta = ? ORDER BY p.id_postulacion DESC";
+        String sql = BASE_SELECT + "WHERE p.id_oferta = ? AND p.ciclo_convocatoria = o.ciclo_convocatoria ORDER BY p.id_postulacion DESC";
 
         try (Connection conn = ConexionBD.getConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {

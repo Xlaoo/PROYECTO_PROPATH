@@ -227,9 +227,9 @@ public class AdminAccionServlet extends HttpServlet {
                 return;
             }
 
-            if (contrasena.length() < 8 || !contrasena.matches("^(?=.*[A-Za-z])(?=.*\\d).{8,}$")) {
+            if (!com.propath.conexion.SeguridadUtil.esContrasenaSegura(contrasena)) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                response.getWriter().write("{\"exito\":false,\"mensaje\":\"La contraseña inicial debe tener al menos 8 caracteres y combinar letras y números.\"}");
+                response.getWriter().write("{\"exito\":false,\"mensaje\":\"La contraseña inicial debe tener mínimo 8 caracteres, al menos una letra, un número y un carácter especial.\"}");
                 return;
             }
 
@@ -237,6 +237,43 @@ public class AdminAccionServlet extends HttpServlet {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 response.getWriter().write("{\"exito\":false,\"mensaje\":\"La contraseña inicial y su confirmación no coinciden.\"}");
                 return;
+            }
+
+            if (com.propath.servicio.ServicioCorreo.isConfigurado()) {
+                String codigoVerif = request.getParameter("codigoVerificacion");
+                if (codigoVerif == null || codigoVerif.trim().isEmpty()) {
+                    var resSol = com.propath.servicio.DesafioSeguridadServicio.solicitarODesafiar(
+                            correo,
+                            com.propath.servicio.DesafioSeguridadServicio.PropositoDesafio.REGISTRO,
+                            null,
+                            nombre.trim(),
+                            com.propath.conexion.SeguridadUtil.obtenerIpCliente(request));
+                    if (!resSol.isExito()) {
+                        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                        response.getWriter().write("{\"exito\":false,\"mensaje\":\"" + com.propath.conexion.SeguridadUtil.escaparHtml(resSol.getMensaje()) + "\"}");
+                        return;
+                    }
+                    try {
+                        com.propath.servicio.ServicioCorreo.enviarCodigoRegistro(correo, nombre.trim(), resSol.getCodigoPlano(), null);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                        response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                        response.getWriter().write("{\"exito\":false,\"mensaje\":\"No fue posible enviar el código de verificación al correo. Intenta nuevamente.\"}");
+                        return;
+                    }
+                    response.getWriter().write("{\"exito\":true,\"requiereVerificacion\":true,\"mensaje\":\"Se envió un código de verificación al correo ingresado. Ingrésalo para crear la cuenta.\"}");
+                    return;
+                } else {
+                    var resVal = com.propath.servicio.DesafioSeguridadServicio.verificarCodigo(
+                            correo,
+                            codigoVerif.trim(),
+                            com.propath.servicio.DesafioSeguridadServicio.PropositoDesafio.REGISTRO);
+                    if (!resVal.isExito()) {
+                        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                        response.getWriter().write("{\"exito\":false,\"mensaje\":\"" + com.propath.conexion.SeguridadUtil.escaparHtml(resVal.getMensaje()) + "\"}");
+                        return;
+                    }
+                }
             }
 
             Administrador nuevoAdmin = new Administrador();
@@ -344,6 +381,12 @@ public class AdminAccionServlet extends HttpServlet {
                 } else if (usuarioDAO.obtenerPorCorreo(correo) != null) {
                     ok = false;
                     mensaje = "El correo electrónico ya se encuentra registrado.";
+                } else if (telefono != null && !telefono.trim().isEmpty() && !com.propath.conexion.SeguridadUtil.esCelularValido(telefono)) {
+                    ok = false;
+                    mensaje = "El celular debe tener exactamente 9 dígitos y comenzar con 9.";
+                } else if (telefono != null && !telefono.trim().isEmpty() && usuarioDAO.existeTelefonoEnOtroUsuario(telefono.trim(), 0)) {
+                    ok = false;
+                    mensaje = "Este número de celular ya está registrado.";
                 } else {
                     Estudiante est = new Estudiante();
                     est.setDni(dniTrim);
@@ -364,15 +407,21 @@ public class AdminAccionServlet extends HttpServlet {
                 String direccion = request.getParameter("direccion");
                 String descripcion = request.getParameter("descripcion");
 
-                if (razonSocial == null || razonSocial.trim().isEmpty() || ruc == null || ruc.trim().length() != 11) {
+                if (razonSocial == null || razonSocial.trim().isEmpty() || !com.propath.conexion.SeguridadUtil.esRucValido(ruc)) {
                     ok = false;
-                    mensaje = "Debe proporcionar una razón social válida y un RUC de 11 dígitos.";
+                    mensaje = "Debe proporcionar una razón social válida y un RUC de 11 dígitos numéricos.";
                 } else if (usuarioDAO.obtenerPorCorreo(correo) != null) {
                     ok = false;
                     mensaje = "El correo electrónico ya se encuentra registrado.";
-                } else if (empresaDAO.obtenerPorRuc(ruc) != null) {
+                } else if (empresaDAO.obtenerPorRuc(ruc.trim()) != null) {
                     ok = false;
                     mensaje = "El RUC ya se encuentra registrado.";
+                } else if (telefono != null && !telefono.trim().isEmpty() && !com.propath.conexion.SeguridadUtil.esCelularValido(telefono)) {
+                    ok = false;
+                    mensaje = "El celular debe tener exactamente 9 dígitos y comenzar con 9.";
+                } else if (telefono != null && !telefono.trim().isEmpty() && usuarioDAO.existeTelefonoEnOtroUsuario(telefono.trim(), 0)) {
+                    ok = false;
+                    mensaje = "Este número de celular ya está registrado.";
                 } else {
                     Empresa emp = new Empresa();
                     emp.setRazonSocial(razonSocial.trim());
@@ -438,10 +487,10 @@ public class AdminAccionServlet extends HttpServlet {
 
                 boolean contrasenaCambiada = false;
                 if (contrasena != null && !contrasena.trim().isEmpty()) {
-                    if (contrasena.trim().length() < 8 || !contrasena.matches("^(?=.*[A-Za-z])(?=.*\\d).{8,}$")) {
+                    if (!com.propath.conexion.SeguridadUtil.esContrasenaSegura(contrasena.trim())) {
                         response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                         response.getWriter().write(
-                                "{\"exito\":false,\"mensaje\":\"La nueva contraseña debe tener al menos 8 caracteres y combinar letras y números.\"}");
+                                "{\"exito\":false,\"mensaje\":\"La nueva contraseña debe tener mínimo 8 caracteres, al menos una letra, un número y un carácter especial.\"}");
                         return;
                     }
                     if (!contrasena.trim().equals(confirmarContrasena != null ? confirmarContrasena.trim() : "")) {
@@ -495,15 +544,21 @@ public class AdminAccionServlet extends HttpServlet {
             if (razonSocial == null || razonSocial.trim().isEmpty()) {
                 ok = false;
                 mensaje = "La razón social es obligatoria.";
-            } else if (!rucTrim.matches("^[0-9]{11}$")) {
+            } else if (!com.propath.conexion.SeguridadUtil.esRucValido(rucTrim)) {
                 ok = false;
                 mensaje = "El RUC debe contener exactamente 11 dígitos numéricos.";
             } else if (correoTrim.isEmpty() || !correoTrim.contains("@")) {
                 ok = false;
                 mensaje = "Debe ingresar un correo corporativo válido.";
-            } else if (contrasena == null || contrasena.trim().length() < 6) {
+            } else if (!com.propath.conexion.SeguridadUtil.esContrasenaSegura(contrasena)) {
                 ok = false;
-                mensaje = "La contraseña debe tener al menos 6 caracteres.";
+                mensaje = "La contraseña debe tener mínimo 8 caracteres, al menos una letra, un número y un carácter especial.";
+            } else if (telefono != null && !telefono.trim().isEmpty() && !com.propath.conexion.SeguridadUtil.esCelularValido(telefono)) {
+                ok = false;
+                mensaje = "El celular debe tener exactamente 9 dígitos y comenzar con 9.";
+            } else if (telefono != null && !telefono.trim().isEmpty() && usuarioDAO.existeTelefonoEnOtroUsuario(telefono.trim(), 0)) {
+                ok = false;
+                mensaje = "Este número de celular ya está registrado.";
             } else if (usuarioDAO.obtenerPorCorreo(correoTrim) != null) {
                 ok = false;
                 mensaje = "El correo ya está registrado en el sistema.";
@@ -564,6 +619,12 @@ public class AdminAccionServlet extends HttpServlet {
                         if (porDni != null && porDni.getId() != estudiante.getId()) {
                             ok = false;
                             mensaje = "El DNI ya pertenece a otro estudiante.";
+                        } else if (telefono != null && !telefono.trim().isEmpty() && !com.propath.conexion.SeguridadUtil.esCelularValido(telefono)) {
+                            ok = false;
+                            mensaje = "El celular debe tener exactamente 9 dígitos y comenzar con 9.";
+                        } else if (telefono != null && !telefono.trim().isEmpty() && usuarioDAO.existeTelefonoEnOtroUsuario(telefono.trim(), estudiante.getIdUsuario())) {
+                            ok = false;
+                            mensaje = "Este número de celular ya está registrado.";
                         } else {
                             if (!dniTrim.isEmpty())
                                 estudiante.setDni(dniTrim);
@@ -612,6 +673,16 @@ public class AdminAccionServlet extends HttpServlet {
                         if (empRucExistente != null && empRucExistente.getId() != id) {
                             ok = false;
                             mensaje = "El RUC ingresado ya pertenece a otra empresa registrada.";
+                        }
+                    }
+
+                    if (mensaje == null && telefono != null && !telefono.trim().isEmpty()) {
+                        if (!com.propath.conexion.SeguridadUtil.esCelularValido(telefono)) {
+                            ok = false;
+                            mensaje = "El celular debe tener exactamente 9 dígitos y comenzar con 9.";
+                        } else if (usuarioDAO.existeTelefonoEnOtroUsuario(telefono.trim(), emp.getIdUsuario())) {
+                            ok = false;
+                            mensaje = "Este número de celular ya está registrado.";
                         }
                     }
 

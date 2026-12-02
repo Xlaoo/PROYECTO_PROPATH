@@ -47,6 +47,16 @@ public class RegistroServlet extends HttpServlet {
         String tipo = request.getParameter("tipo");
         HttpSession session = request.getSession(true);
 
+        String ip = com.propath.conexion.SeguridadUtil.obtenerIpCliente(request);
+        long segBloqueoIp = new com.propath.dao.ControlIntentosLoginDAO().obtenerSegundosBloqueoPorIp(ip);
+        if (segBloqueoIp > 0) {
+            request.setAttribute("segundosBloqueo", segBloqueoIp);
+            request.setAttribute("error", String.format("Acceso bloqueado temporalmente desde esta IP. Intenta nuevamente en %02d:%02d.", segBloqueoIp / 60, segBloqueoIp % 60));
+            String vistaBloqueo = "empresa".equalsIgnoreCase(tipo) ? "/registro-empresa.jsp" : "/registro-estudiante.jsp";
+            request.getRequestDispatcher(vistaBloqueo).forward(request, response);
+            return;
+        }
+
         if ("empresa".equalsIgnoreCase(tipo)) {
             String nombre = request.getParameter("nombre");
             String apellido = request.getParameter("apellido");
@@ -76,15 +86,23 @@ public class RegistroServlet extends HttpServlet {
                 return;
             }
 
-            if (telefono != null && !telefono.trim().isEmpty() && !telefono.trim().matches("^[0-9]{7,9}$")) {
-                request.setAttribute("error", "El número telefónico debe contener entre 7 y 9 dígitos numéricos.");
-                preservarCamposEmpresa(request, nombre, apellido, razonSocial, ruc, correo, telefono, direccion, descripcion);
-                request.getRequestDispatcher("/registro-empresa.jsp").forward(request, response);
-                return;
+            if (telefono != null && !telefono.trim().isEmpty()) {
+                if (!com.propath.conexion.SeguridadUtil.esCelularValido(telefono)) {
+                    request.setAttribute("error", "El celular debe tener exactamente 9 dígitos y comenzar con 9.");
+                    preservarCamposEmpresa(request, nombre, apellido, razonSocial, ruc, correo, telefono, direccion, descripcion);
+                    request.getRequestDispatcher("/registro-empresa.jsp").forward(request, response);
+                    return;
+                }
+                if (new UsuarioDAO().existeTelefonoEnOtroUsuario(telefono.trim(), 0)) {
+                    request.setAttribute("error", "Este número de celular ya está registrado.");
+                    preservarCamposEmpresa(request, nombre, apellido, razonSocial, ruc, correo, telefono, direccion, descripcion);
+                    request.getRequestDispatcher("/registro-empresa.jsp").forward(request, response);
+                    return;
+                }
             }
 
-            if (!contrasena.matches("^(?=.*[A-Za-z])(?=.*\\d).{8,}$")) {
-                request.setAttribute("error", "La contraseña debe contener al menos una letra y un número para garantizar la seguridad.");
+            if (!com.propath.conexion.SeguridadUtil.esContrasenaSegura(contrasena)) {
+                request.setAttribute("error", "La contraseña debe tener mínimo 8 caracteres, al menos una letra, un número y un carácter especial.");
                 preservarCamposEmpresa(request, nombre, apellido, razonSocial, ruc, correo, telefono, direccion, descripcion);
                 request.getRequestDispatcher("/registro-empresa.jsp").forward(request, response);
                 return;
@@ -190,15 +208,23 @@ public class RegistroServlet extends HttpServlet {
                 return;
             }
 
-            if (telefono != null && !telefono.trim().isEmpty() && !telefono.trim().matches("^[0-9]{9}$")) {
-                request.setAttribute("error", "El teléfono celular debe contener exactamente 9 dígitos numéricos.");
-                preservarCamposEstudiante(request, dni, nombre, apellidos, correo, universidad, carrera, ciclo, telefono);
-                request.getRequestDispatcher("/registro-estudiante.jsp").forward(request, response);
-                return;
+            if (telefono != null && !telefono.trim().isEmpty()) {
+                if (!com.propath.conexion.SeguridadUtil.esCelularValido(telefono)) {
+                    request.setAttribute("error", "El celular debe tener exactamente 9 dígitos y comenzar con 9.");
+                    preservarCamposEstudiante(request, dni, nombre, apellidos, correo, universidad, carrera, ciclo, telefono);
+                    request.getRequestDispatcher("/registro-estudiante.jsp").forward(request, response);
+                    return;
+                }
+                if (new UsuarioDAO().existeTelefonoEnOtroUsuario(telefono.trim(), 0)) {
+                    request.setAttribute("error", "Este número de celular ya está registrado.");
+                    preservarCamposEstudiante(request, dni, nombre, apellidos, correo, universidad, carrera, ciclo, telefono);
+                    request.getRequestDispatcher("/registro-estudiante.jsp").forward(request, response);
+                    return;
+                }
             }
 
-            if (!contrasena.matches("^(?=.*[A-Za-z])(?=.*\\d).{8,}$")) {
-                request.setAttribute("error", "La contraseña debe contener al menos una letra y un número para garantizar la seguridad.");
+            if (!com.propath.conexion.SeguridadUtil.esContrasenaSegura(contrasena)) {
+                request.setAttribute("error", "La contraseña debe tener mínimo 8 caracteres, al menos una letra, un número y un carácter especial.");
                 preservarCamposEstudiante(request, dni, nombre, apellidos, correo, universidad, carrera, ciclo, telefono);
                 request.getRequestDispatcher("/registro-estudiante.jsp").forward(request, response);
                 return;

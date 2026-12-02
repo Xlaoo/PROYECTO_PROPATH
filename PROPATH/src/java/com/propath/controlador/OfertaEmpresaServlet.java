@@ -427,19 +427,17 @@ public class OfertaEmpresaServlet extends HttpServlet {
                     redirectDashboard(request, response, "error", "Actualiza la fecha límite de la oferta antes de reactivarla.", "ofertas");
                     return;
                 }
-                // Si la oferta estaba CERRADA o vencida y ahora se reactiva con fecha vigente,
-                // inicia un nuevo ciclo de convocatoria para permitir nuevas postulaciones
-                existente.setCicloConvocatoria(existente.getCicloConvocatoria() + 1);
-                existente.setEstado("ACTIVA");
-                boolean ok = ofertaDAO.actualizar(existente);
+                boolean ok = ofertaDAO.actualizarEstado(id, "ACTIVA");
                 if (ok) {
-                    redirectDashboard(request, response, "exito", "nueva_convocatoria_publicada", "ofertas");
+                    redirectDashboard(request, response, "exito", "oferta_reactivada", "ofertas");
                 } else {
                     redirectDashboard(request, response, "error", "No se pudo reactivar la oferta.", "ofertas");
                 }
                 return;
             }
-            boolean ok = ofertaDAO.actualizarEstado(id, nuevoEstado.toUpperCase());
+            boolean ok = "CERRADA".equalsIgnoreCase(nuevoEstado)
+                    ? ofertaDAO.cerrarYLimpiarDatos(id)
+                    : ofertaDAO.actualizarEstado(id, nuevoEstado.toUpperCase());
             if (ok) {
                 redirectDashboard(request, response, "exito",
                         "ACTIVA".equalsIgnoreCase(nuevoEstado) ? "oferta_reactivada" : "oferta_cerrada", "ofertas");
@@ -463,14 +461,8 @@ public class OfertaEmpresaServlet extends HttpServlet {
                     response.sendError(403, "No estás autorizado para eliminar esta oferta.");
                     return;
                 }
-                int cantPost = ofertaDAO.contarPostulaciones(id);
-                if (cantPost > 0) {
-                    ofertaDAO.actualizarEstado(id, "CERRADA");
-                    redirectDashboard(request, response, "exito", "cerrada_por_postulaciones", "ofertas");
-                } else {
-                    ofertaDAO.eliminar(id);
-                    redirectDashboard(request, response, "exito", "eliminada", "ofertas");
-                }
+                ofertaDAO.eliminar(id);
+                redirectDashboard(request, response, "exito", "eliminada", "ofertas");
                 return;
             }
         } else if ("actualizarPerfilEmpresa".equalsIgnoreCase(accion)) {
@@ -494,11 +486,19 @@ public class OfertaEmpresaServlet extends HttpServlet {
                 return;
             }
 
-            if (telefono != null && !telefono.trim().isEmpty() && !telefono.trim().matches("^[0-9]{7,9}$")) {
-                response.sendRedirect(request.getContextPath() + "/empresa/dashboard.jsp?error=" +
-                        URLEncoder.encode("El teléfono corporativo debe contener entre 7 y 9 dígitos numéricos.",
-                                StandardCharsets.UTF_8));
-                return;
+            if (telefono != null && !telefono.trim().isEmpty()) {
+                if (!com.propath.conexion.SeguridadUtil.esCelularValido(telefono)) {
+                    response.sendRedirect(request.getContextPath() + "/empresa/dashboard.jsp?error=" +
+                            URLEncoder.encode("El celular debe tener exactamente 9 dígitos y comenzar con 9.",
+                                    StandardCharsets.UTF_8));
+                    return;
+                }
+                if (usuarioDAO.existeTelefonoEnOtroUsuario(telefono.trim(), usuario.getId())) {
+                    response.sendRedirect(request.getContextPath() + "/empresa/dashboard.jsp?error=" +
+                            URLEncoder.encode("Este número de celular ya está registrado.",
+                                    StandardCharsets.UTF_8));
+                    return;
+                }
             }
 
             String ruc = rucParam.trim();
@@ -538,14 +538,19 @@ public class OfertaEmpresaServlet extends HttpServlet {
             usuario.setRazonSocial(razonFinal);
             boolean contrasenaCambiada = false;
             if (contrasena != null && !contrasena.trim().isEmpty()) {
-                if (contrasena.trim().length() < 8 || !contrasena.matches("^(?=.*[A-Za-z])(?=.*\\d).{8,}$")) {
+                if (!com.propath.conexion.SeguridadUtil.esContrasenaSegura(contrasena.trim())) {
                     response.sendRedirect(request.getContextPath() + "/empresa/dashboard.jsp?error=" +
-                            URLEncoder.encode("La nueva contraseña debe tener al menos 8 caracteres y combinar letras y números.", StandardCharsets.UTF_8));
+                            URLEncoder.encode("La nueva contraseña debe tener mínimo 8 caracteres, al menos una letra, un número, un carácter especial y sin espacios.", StandardCharsets.UTF_8));
                     return;
                 }
                 if (!contrasena.trim().equals(confirmarContrasena != null ? confirmarContrasena.trim() : "")) {
                     response.sendRedirect(request.getContextPath() + "/empresa/dashboard.jsp?error=" +
                             URLEncoder.encode("La nueva contraseña y su confirmación no coinciden.", StandardCharsets.UTF_8));
+                    return;
+                }
+                if (usuario.getContrasena() != null && com.propath.conexion.SeguridadUtil.verificarPassword(contrasena.trim(), usuario.getContrasena())) {
+                    response.sendRedirect(request.getContextPath() + "/empresa/dashboard.jsp?error=" +
+                            URLEncoder.encode("La nueva contraseña no puede ser igual a tu contraseña actual. Ingresa una contraseña diferente.", StandardCharsets.UTF_8));
                     return;
                 }
                 usuarioDAO.actualizarContrasena(usuario.getId(), contrasena.trim());

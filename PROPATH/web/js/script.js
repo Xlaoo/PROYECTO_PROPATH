@@ -1,6 +1,3 @@
-import * as bootstrap from 'https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js';
-
-
 class BootstrapModalCompat {
     constructor(element, options) {
         this.element = typeof element === 'string' ? document.querySelector(element) : element;
@@ -67,10 +64,54 @@ class BootstrapModalCompat {
 }
 BootstrapModalCompat._instances = new WeakMap();
 window.bootstrap = {
-    ...bootstrap,
+    ...(window.bootstrap || {}),
     Modal: BootstrapModalCompat
 };
 window.BootstrapModalCompat = BootstrapModalCompat;
+
+/**
+ * Restringe un input a solo dígitos (0-9) con longitud máxima, bloqueando letras,
+ * espacios y símbolos al escribir, pegar o arrastrar.
+ */
+function ProPathAplicarSoloNumeros(input, maxLen) {
+    if (!input || input.dataset.propathSoloNum === '1') return;
+    input.dataset.propathSoloNum = '1';
+    input.setAttribute('type', 'text');
+    input.setAttribute('inputmode', 'numeric');
+    input.setAttribute('maxlength', String(maxLen));
+
+    const limpiar = () => {
+        const inicio = input.selectionStart;
+        const orig = input.value || '';
+        const limpio = orig.replace(/\D+/g, '').slice(0, maxLen);
+        if (orig !== limpio) {
+            input.value = limpio;
+            if (typeof inicio === 'number') {
+                const pos = Math.min(limpio.length, Math.max(0, inicio - (orig.length - limpio.length)));
+                input.setSelectionRange(pos, pos);
+            }
+        }
+    };
+
+    input.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const permitidas = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab', 'Home', 'End', 'Enter'];
+        if (permitidas.includes(e.key)) return;
+        if (!/^[0-9]$/.test(e.key)) {
+            e.preventDefault();
+        }
+    });
+    input.addEventListener('input', limpiar);
+    input.addEventListener('paste', () => setTimeout(limpiar, 0));
+    input.addEventListener('drop', () => setTimeout(limpiar, 0));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('input[name="telefono"]').forEach((el) => ProPathAplicarSoloNumeros(el, 9));
+    document.querySelectorAll('input[name="ruc"]').forEach((el) => ProPathAplicarSoloNumeros(el, 11));
+    document.querySelectorAll('input[name="dni"]').forEach((el) => ProPathAplicarSoloNumeros(el, 8));
+});
+window.ProPathAplicarSoloNumeros = ProPathAplicarSoloNumeros;
 
 document.addEventListener('click', function (e) {
     const dismissBtn = e.target.closest('[data-bs-dismiss="modal"], [data-bs-dismiss="dialog"]');
@@ -604,3 +645,47 @@ window.mostrarModalConfirmacion = mostrarModalConfirmacion;
 window.mostrarModalProhibido = mostrarModalProhibido;
 window.cambiarEstadoOfertaBtn = cambiarEstadoOfertaBtn;
 window.BootstrapModalCompat = BootstrapModalCompat;
+
+/**
+ * Restringe un input a solo dígitos (0-9) con longitud máxima, bloqueando letras,
+ * espacios y símbolos al escribir, pegar o arrastrar.
+ */
+function ProPathAplicarSoloNumeros(input, maxLen) {
+    if (!input || input.dataset.propathSoloNum === '1') return;
+    input.dataset.propathSoloNum = '1';
+    input.setAttribute('type', 'text');
+    input.setAttribute('inputmode', 'numeric');
+    input.setAttribute('maxlength', String(maxLen));
+
+    const limpiar = () => {
+        const inicio = input.selectionStart;
+        const orig = input.value || '';
+        const limpio = orig.replace(/\D+/g, '').slice(0, maxLen);
+        if (orig !== limpio) {
+            input.value = limpio;
+            if (typeof inicio === 'number') {
+                const pos = Math.min(limpio.length, Math.max(0, inicio - (orig.length - limpio.length)));
+                input.setSelectionRange(pos, pos);
+            }
+        }
+    };
+
+    input.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const permitidas = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab', 'Home', 'End', 'Enter'];
+        if (permitidas.includes(e.key)) return;
+        if (!/^[0-9]$/.test(e.key)) {
+            e.preventDefault();
+        }
+    });
+    input.addEventListener('input', limpiar);
+    input.addEventListener('paste', () => setTimeout(limpiar, 0));
+    input.addEventListener('drop', () => setTimeout(limpiar, 0));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('input[name="telefono"]').forEach((el) => ProPathAplicarSoloNumeros(el, 9));
+    document.querySelectorAll('input[name="ruc"]').forEach((el) => ProPathAplicarSoloNumeros(el, 11));
+    document.querySelectorAll('input[name="dni"]').forEach((el) => ProPathAplicarSoloNumeros(el, 8));
+});
+window.ProPathAplicarSoloNumeros = ProPathAplicarSoloNumeros;

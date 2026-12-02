@@ -602,7 +602,7 @@
                                 <div class="small text-secondary mb-2"><i class="bi bi-bank me-2 text-primary"></i><strong>Universidad:</strong> <%= (miEstudiante != null && miEstudiante.getUniversidad() != null && !miEstudiante.getUniversidad().isEmpty()) ? escaparHtml(miEstudiante.getUniversidad()) : "No especificada" %></div>
                                 <div class="small text-secondary mb-2"><i class="bi bi-mortarboard me-2 text-primary"></i><strong>Carrera:</strong> <%= (miEstudiante != null && miEstudiante.getCarrera() != null && !miEstudiante.getCarrera().isEmpty()) ? escaparHtml(miEstudiante.getCarrera()) : "No especificada" %></div>
                                 <div class="small text-secondary mb-2"><i class="bi bi-calendar3 me-2 text-primary"></i><strong>Ciclo Actual:</strong> <%= (miEstudiante != null && miEstudiante.getCiclo() > 0) ? miEstudiante.getCiclo() : 1 %>° ciclo</div>
-                                <div class="small text-secondary mb-3"><i class="bi bi-telephone me-2 text-primary"></i><strong>Teléfono:</strong> <%= (miEstudiante != null && miEstudiante.getTelefono() != null && !miEstudiante.getTelefono().isEmpty()) ? escaparHtml(miEstudiante.getTelefono()) : "No registrado" %></div>
+                                <div class="small text-secondary mb-3"><i class="bi bi-telephone me-2 text-primary"></i><strong>Celular:</strong> <%= (miEstudiante != null && miEstudiante.getTelefono() != null && !miEstudiante.getTelefono().isEmpty()) ? escaparHtml(miEstudiante.getTelefono()) : "No registrado" %></div>
                                 <div class="d-flex gap-2">
                                     <button type="button" class="btn btn-sm btn-outline-primary rounded-pill flex-fill fw-semibold"
                                             data-bs-toggle="modal" data-bs-target="#modalEditarPerfilEstudiante">
@@ -617,6 +617,7 @@
                         </div>
                     </div>
                 </div>
+
             </section>
 
             <!-- ============================================================== -->
@@ -692,7 +693,7 @@
                             <% for (OfertaPractica ofr : ofertasDisponibles) {
                                 boolean yaPostulado = false;
                                 for (Postulacion p : misPostulaciones) {
-                                    if (p.getIdOferta() == ofr.getId()) {
+                                    if (p.getIdOferta() == ofr.getId() && p.getCicloConvocatoria() == ofr.getCicloConvocatoria()) {
                                         yaPostulado = true;
                                         break;
                                     }
@@ -876,6 +877,7 @@
 
                 <div class="propath-card mb-0">
                     <div class="propath-card-body">
+                        <% java.util.List<Postulacion> postulacionesAnteriores = new java.util.ArrayList<>(); %>
                         <% if (misPostulaciones.isEmpty()) { %>
                         <div class="text-center py-5 text-muted">
                             <i class="bi bi-file-earmark-text fs-1 d-block mb-2"></i>
@@ -883,7 +885,19 @@
                         </div>
                         <% } else { %>
                         <div class="d-flex flex-column gap-3" id="listaPostulacionesEst">
-                            <% for (Postulacion post : misPostulaciones) {
+                            <%
+                                java.util.Map<Integer, Integer> mapaOfertasVigentes = new java.util.HashMap<>();
+                                for (OfertaPractica ofrVig : ofertasDisponibles) {
+                                    mapaOfertasVigentes.put(ofrVig.getId(), ofrVig.getCicloConvocatoria());
+                                }
+                                int cantPostVigentes = 0;
+                                for (Postulacion post : misPostulaciones) {
+                                    Integer cicloVigente = mapaOfertasVigentes.get(post.getIdOferta());
+                                    if (cicloVigente == null || post.getCicloConvocatoria() != cicloVigente) {
+                                        postulacionesAnteriores.add(post);
+                                        continue;
+                                    }
+                                    cantPostVigentes++;
                                 String estPost = post.getEstado() != null ? post.getEstado().trim().toUpperCase() : "POSTULADO";
                                 boolean esPostulado = "POSTULADO".equals(estPost);
                                 boolean esEnRevision = "EN_REVISION".equals(estPost);
@@ -976,6 +990,7 @@
                                         </button>
                                         <form action="${pageContext.request.contextPath}/estudiante/postular" method="POST" class="m-0"
                                               onsubmit="event.preventDefault(); const f = this; mostrarModalConfirmacion('Retirar postulación', '¿Seguro que deseas retirar esta postulación? Podrás volver a postular mientras la oferta siga vigente.', function(){ f.submit(); });">
+                                            <input type="hidden" name="csrfToken" value="<%= session.getAttribute("csrfToken") != null ? session.getAttribute("csrfToken") : "" %>">
                                             <input type="hidden" name="accion" value="retirar">
                                             <input type="hidden" name="idPostulacion" value="<%= post.getId() %>">
                                             <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
@@ -1301,6 +1316,7 @@
                         </div>
                     </div>
                 </div>
+
             </section>
 
             <%@include file="/includes/seccion-mi-actividad.jsp"%>
@@ -1773,8 +1789,8 @@
                                    placeholder="12345678" required>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label small fw-semibold">Teléfono de Contacto (9 dígitos)</label>
-                            <input type="text" class="form-control" name="telefono" maxlength="9" pattern="[0-9]{9}" placeholder="987654321"
+                            <label class="form-label small fw-semibold">Celular de Contacto (9 dígitos)</label>
+                            <input type="text" class="form-control" name="telefono" maxlength="9" pattern="[0-9]{9}" placeholder="9XXXXXXXX"
                                    value="<%= miEstudiante != null ? escaparHtml(miEstudiante.getTelefono()) : "" %>">
                         </div>
                         <div class="col-12">
@@ -1992,8 +2008,14 @@ function filtrarOfertasEstudiante() {
         const okFav = (!window.soloFavoritasActivo || cFav);
         const okMiCar = (!window.soloMiCarreraActivo || cMiCar);
         const ok = okCar && okFav && okMiCar && (mod === 'TODAS' || cMod === mod) && (!q || cTxt.includes(q));
-        card.style.display = ok ? '' : 'none';
-        if (ok) visibles++;
+        if (ok) {
+            card.classList.remove('d-none');
+            card.style.removeProperty('display');
+            visibles++;
+        } else {
+            card.classList.add('d-none');
+            card.style.setProperty('display', 'none', 'important');
+        }
     });
     const sinRes = document.getElementById('sinResultadosOfertasEst');
     if (sinRes) sinRes.style.display = visibles === 0 ? 'block' : 'none';
@@ -2938,7 +2960,7 @@ window.postularDesdeDetalle = postularDesdeDetalle;
 </script>
 <script src="${pageContext.request.contextPath}/js/bootstrap6-compat.js"></script>
     <script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
-<script type="module" src="${pageContext.request.contextPath}/js/script.js"></script>
+<script src="${pageContext.request.contextPath}/js/script.js"></script>
 <%@include file="/includes/modal-reportar-oferta.jsp"%>
 <%@include file="/includes/modal-cambio-correo.jsp"%>
 <script src="${pageContext.request.contextPath}/js/csrf-protection.js"></script>

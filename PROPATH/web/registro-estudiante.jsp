@@ -57,13 +57,13 @@
                     <div class="row g-2 mb-3">
                         <div class="col-sm-6">
                             <label class="form-label small fw-semibold text-secondary">DNI (8 dígitos) *</label>
-                            <input type="text" class="form-control" id="dniInput" name="dni" placeholder="12345678"
+                            <input type="text" class="form-control" id="dniInput" name="dni" placeholder="8 dígitos"
                                    pattern="[0-9]{8}" maxlength="8"
                                    value="<%= request.getAttribute("dni") != null ? request.getAttribute("dni") : "" %>" required>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label small fw-semibold text-secondary">Teléfono / Celular (9 dígitos)</label>
-                            <input type="tel" class="form-control" name="telefono" placeholder="987654321"
+                            <label class="form-label small fw-semibold text-secondary">Celular / Celular (9 dígitos)</label>
+                            <input type="tel" class="form-control" name="telefono" placeholder="9XXXXXXXX"
                                    pattern="[0-9]{9}" maxlength="9"
                                    value="<%= request.getAttribute("telefono") != null ? request.getAttribute("telefono") : "" %>">
                         </div>

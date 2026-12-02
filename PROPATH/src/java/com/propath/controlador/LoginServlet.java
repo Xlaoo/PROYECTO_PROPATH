@@ -1,5 +1,6 @@
 package com.propath.controlador;
 
+import com.propath.conexion.SeguridadUtil;
 import com.propath.dao.ControlIntentosLoginDAO;
 import com.propath.dao.UsuarioDAO;
 import com.propath.modelo.Usuario;
@@ -21,7 +22,7 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Locale;
 
-@WebServlet(name = "LoginServlet", urlPatterns = {"/LoginServlet", "/login"})
+@WebServlet(name = "LoginServlet", urlPatterns = { "/LoginServlet", "/login" })
 public class LoginServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -80,38 +81,51 @@ public class LoginServlet extends HttpServlet {
             return;
         }
 
+        String ip = SeguridadUtil.obtenerIpCliente(request);
         ControlIntentosLoginDAO controlLoginDAO = new ControlIntentosLoginDAO();
-        long segBloqueo = controlLoginDAO.obtenerSegundosBloqueoRestantes(correo);
+        long segBloqueo = Math.max(
+                controlLoginDAO.obtenerSegundosBloqueoRestantes(correo),
+                controlLoginDAO.obtenerSegundosBloqueoPorIp(ip));
         if (segBloqueo > 0) {
-            long mins = (segBloqueo + 59) / 60;
+            request.setAttribute("segundosBloqueo", segBloqueo);
+            long mins = segBloqueo / 60;
+            long segs = segBloqueo % 60;
             manejarError(request, response,
-                    "Demasiados intentos fallidos. Tu acceso está bloqueado temporalmente por " + mins + " minuto(s).",
+                    String.format("Acceso bloqueado temporalmente. Intenta nuevamente en %02d:%02d.", mins, segs),
                     correo, esAjax);
             return;
         }
 
-        String ip = obtenerIpCliente(request);
         UsuarioDAO usuarioDAO = new UsuarioDAO();
         Usuario usuario = usuarioDAO.autenticar(correo, contrasena);
 
         if (usuario == null) {
-            int intentos = controlLoginDAO.registrarIntentoFallido(correo, ip);
+            int intentosCorreo = controlLoginDAO.registrarIntentoFallido(correo, ip);
+            int intentosIp = controlLoginDAO.registrarIntentoFallidoIp(ip);
+            int intentos = Math.max(intentosCorreo, intentosIp);
             int restantes = Math.max(0, ControlIntentosLoginDAO.MAX_INTENTOS_FALLIDOS - intentos);
+            if (restantes == 0) {
+                request.setAttribute("segundosBloqueo", (long) ControlIntentosLoginDAO.MINUTOS_BLOQUEO * 60L);
+            }
             String msgError = (restantes == 0)
                     ? "Has superado el límite de intentos fallidos. Tu acceso fue bloqueado por "
                             + ControlIntentosLoginDAO.MINUTOS_BLOQUEO + " minutos."
-                    : "Correo o contraseña incorrectos. Te quedan " + restantes + " intento(s) antes del bloqueo temporal.";
+                    : "Correo o contraseña incorrectos. Te quedan " + restantes
+                            + " intento(s) antes del bloqueo temporal.";
             manejarError(request, response, msgError, correo, esAjax);
             return;
         }
 
-        // Credenciales válidas: limpiar contador de intentos fallidos en BD
+        // Credenciales válidas: limpiar contador de intentos fallidos en BD (correo e
+        // IP)
         controlLoginDAO.limpiarIntentos(correo);
+        controlLoginDAO.limpiarIntentosIp(ip);
 
         // Validación estricta del estado de la cuenta en el servidor
         String estado = usuario.getEstado() != null ? usuario.getEstado().trim().toUpperCase(Locale.ROOT) : "INACTIVO";
         if (!"ACTIVO".equalsIgnoreCase(estado)) {
-            String msg = "Tu cuenta se encuentra en estado " + estado.toLowerCase() + ". Comunícate con el administrador.";
+            String msg = "Tu cuenta se encuentra en estado " + estado.toLowerCase()
+                    + ". Comunícate con el administrador.";
             if ("BLOQUEADO".equalsIgnoreCase(estado)) {
                 msg = "Tu cuenta ha sido bloqueada por motivos de seguridad. Contacta al administrador.";
             } else if ("PENDIENTE".equalsIgnoreCase(estado)) {
@@ -121,16 +135,17 @@ public class LoginServlet extends HttpServlet {
             return;
         }
 
-        // Si el servicio SMTP no está configurado (p. ej. desarrollo local sin credenciales), permitir acceso directo
+        // Si el servicio SMTP no está configurado (p. ej. desarrollo local sin
+        // credenciales), permitir acceso directo
         if (!ServicioCorreo.isConfigurado()) {
             establecerSesionAutenticada(request, response, usuario, esAjax);
             return;
         }
 
-        // Credenciales correctas y SMTP configurado: Generar desafío de doble factor (2FA) y enviar código por correo
+        // Credenciales correctas y SMTP configurado: Generar desafío de doble factor
+        // (2FA) y enviar código por correo
         ResultadoSolicitud desafio = DesafioSeguridadServicio.solicitarODesafiar(
-                usuario.getCorreo(), PropositoDesafio.LOGIN, usuario.getId(), usuario.getNombre(), ip
-        );
+                usuario.getCorreo(), PropositoDesafio.LOGIN, usuario.getId(), usuario.getNombre(), ip);
 
         if (!desafio.isExito()) {
             manejarError(request, response, desafio.getMensaje(), correo, esAjax);
@@ -139,14 +154,17 @@ public class LoginServlet extends HttpServlet {
 
         try {
             String appUrl = ServicioCorreo.getAppUrl() != null ? ServicioCorreo.getAppUrl() : request.getContextPath();
-            ServicioCorreo.enviarCodigoLogin(usuario.getCorreo(), usuario.getNombre(), desafio.getCodigoPlano(), appUrl + "/login.jsp");
+            ServicioCorreo.enviarCodigoLogin(usuario.getCorreo(), usuario.getNombre(), desafio.getCodigoPlano(),
+                    appUrl + "/login.jsp");
         } catch (Exception e) {
             getServletContext().log("Fallo al enviar correo 2FA a: " + usuario.getCorreo(), e);
-            manejarError(request, response, "No se pudo enviar el código de seguridad a tu correo. Intenta nuevamente.", correo, esAjax);
+            manejarError(request, response, "No se pudo enviar el código de seguridad a tu correo. Intenta nuevamente.",
+                    correo, esAjax);
             return;
         }
 
-        // Establecer ÚNICAMENTE estado temporal de autenticación pendiente (NO dar acceso)
+        // Establecer ÚNICAMENTE estado temporal de autenticación pendiente (NO dar
+        // acceso)
         HttpSession session = request.getSession(true);
         session.removeAttribute("usuarioLogueado");
         session.removeAttribute("rol");
@@ -188,7 +206,8 @@ public class LoginServlet extends HttpServlet {
         }
 
         String codigo = request.getParameter("codigo");
-        ResultadoValidacion resultado = DesafioSeguridadServicio.verificarCodigo(usuario.getCorreo(), codigo, PropositoDesafio.LOGIN);
+        ResultadoValidacion resultado = DesafioSeguridadServicio.verificarCodigo(usuario.getCorreo(), codigo,
+                PropositoDesafio.LOGIN);
 
         if (!resultado.isExito()) {
             if (esAjax) {
@@ -211,7 +230,7 @@ public class LoginServlet extends HttpServlet {
     }
 
     private void establecerSesionAutenticada(HttpServletRequest request, HttpServletResponse response,
-                                             Usuario usuario, boolean esAjax) throws IOException {
+            Usuario usuario, boolean esAjax) throws IOException {
         HttpSession session = request.getSession(true);
 
         // Renovación del identificador de sesión para prevenir Session Fixation
@@ -263,7 +282,7 @@ public class LoginServlet extends HttpServlet {
     }
 
     private void manejarError(HttpServletRequest request, HttpServletResponse response,
-                              String mensaje, String correo, boolean esAjax) throws ServletException, IOException {
+            String mensaje, String correo, boolean esAjax) throws ServletException, IOException {
         if (esAjax) {
             response.setContentType("application/json;charset=UTF-8");
             PrintWriter out = response.getWriter();
@@ -286,7 +305,8 @@ public class LoginServlet extends HttpServlet {
     }
 
     private String escaparJson(String s) {
-        if (s == null) return "";
+        if (s == null)
+            return "";
         return s.replace("\\", "\\\\")
                 .replace("\"", "\\\"")
                 .replace("\n", "\\n")

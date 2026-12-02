@@ -293,10 +293,17 @@ public class PostularServlet extends HttpServlet {
                 return;
             }
 
-            if (telefono != null && !telefono.trim().isEmpty() && !telefono.trim().matches("^[0-9]{9}$")) {
-                response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp?error=" +
-                        URLEncoder.encode("El teléfono celular debe contener exactamente 9 dígitos numéricos.", StandardCharsets.UTF_8));
-                return;
+            if (telefono != null && !telefono.trim().isEmpty()) {
+                if (!com.propath.conexion.SeguridadUtil.esCelularValido(telefono)) {
+                    response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp?error=" +
+                            URLEncoder.encode("El celular debe tener exactamente 9 dígitos y comenzar con 9.", StandardCharsets.UTF_8));
+                    return;
+                }
+                if (usuarioDAO.existeTelefonoEnOtroUsuario(telefono.trim(), usuario.getId())) {
+                    response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp?error=" +
+                            URLEncoder.encode("Este número de celular ya está registrado.", StandardCharsets.UTF_8));
+                    return;
+                }
             }
 
             // Si el correo no cambió, mantener el actual. Si cambió sin verificación, advertir:
@@ -319,14 +326,19 @@ public class PostularServlet extends HttpServlet {
             usuario.setCorreo(correoFinal);
             boolean contrasenaCambiada = false;
             if (contrasena != null && !contrasena.trim().isEmpty()) {
-                if (contrasena.trim().length() < 8 || !contrasena.matches("^(?=.*[A-Za-z])(?=.*\\d).{8,}$")) {
+                if (!com.propath.conexion.SeguridadUtil.esContrasenaSegura(contrasena.trim())) {
                     response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp?error=" +
-                            URLEncoder.encode("La nueva contraseña debe tener al menos 8 caracteres y combinar letras y números.", StandardCharsets.UTF_8));
+                            URLEncoder.encode("La nueva contraseña debe tener mínimo 8 caracteres, al menos una letra, un número, un carácter especial y sin espacios.", StandardCharsets.UTF_8));
                     return;
                 }
                 if (!contrasena.trim().equals(confirmarContrasena != null ? confirmarContrasena.trim() : "")) {
                     response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp?error=" +
                             URLEncoder.encode("La nueva contraseña y su confirmación no coinciden.", StandardCharsets.UTF_8));
+                    return;
+                }
+                if (usuario.getContrasena() != null && com.propath.conexion.SeguridadUtil.verificarPassword(contrasena.trim(), usuario.getContrasena())) {
+                    response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp?error=" +
+                            URLEncoder.encode("La nueva contraseña no puede ser igual a tu contraseña actual. Ingresa una contraseña diferente.", StandardCharsets.UTF_8));
                     return;
                 }
                 usuarioDAO.actualizarContrasena(usuario.getId(), contrasena.trim());

@@ -55,11 +55,7 @@
                             <p class="text-muted small mb-0">Administra los estudiantes postulantes registrados para prácticas preprofesionales</p>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <button type="button"
-                               class="btn btn-success rounded-pill px-3 py-2 fw-semibold shadow-sm"
-                               onclick="abrirModalNuevoEstudiante()">
-                                <i class="bi bi-person-plus-fill me-1"></i> Nuevo Estudiante
-                            </button>
+                            
                             <a href="${pageContext.request.contextPath}/admin/estudiantes/dashboard" 
                                class="btn btn-primary rounded-pill px-3 py-2 fw-semibold shadow-sm">
                                 <i class="bi bi-bar-chart-line-fill me-1"></i> Ver dashboard de estudiantes
@@ -100,7 +96,7 @@
                                         <th>Universidad</th>
                                         <th>Carrera</th>
                                         <th class="text-center">Ciclo</th>
-                                        <th>Teléfono</th>
+                                        <th>Celular</th>
                                         <th class="text-center">CV</th>
                                         <th>Estado</th>
                                         <th class="text-center">Acciones</th>
@@ -286,7 +282,7 @@
                                 <div class="detail-value" id="modalEstudianteCiclo">—</div>
                             </div>
                             <div class="col-sm-6">
-                                <div class="detail-label">Teléfono o Celular</div>
+                                <div class="detail-label">Celular o Celular</div>
                                 <div class="detail-value" id="modalEstudianteTelefono">—</div>
                             </div>
                             <div class="col-sm-6">
@@ -329,7 +325,7 @@
                                 </div>
                                 <div class="col-sm-5">
                                     <label class="form-label small fw-semibold text-secondary">DNI (8 dígitos)</label>
-                                    <input type="text" class="form-control" id="editEstudianteDni" name="dni" maxlength="8" pattern="[0-9]{8}" placeholder="Opcional">
+                                    <input type="text" class="form-control" id="editEstudianteDni" name="dni" maxlength="8" pattern="[0-9]{8}" placeholder="8 dígitos">
                                 </div>
                                 <div class="col-sm-7">
                                     <label class="form-label small fw-semibold text-secondary">Correo Electrónico</label>
@@ -352,8 +348,8 @@
                                     </select>
                                 </div>
                                 <div class="col-sm-6">
-                                    <label class="form-label small fw-semibold text-secondary">Teléfono</label>
-                                    <input type="tel" class="form-control" id="editEstudianteTelefono" name="telefono" placeholder="Ej. 987654321">
+                                    <label class="form-label small fw-semibold text-secondary">Celular</label>
+                                    <input type="tel" class="form-control" id="editEstudianteTelefono" name="telefono" placeholder="9XXXXXXXX">
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label small fw-semibold text-secondary">Estado de Cuenta (Informativo)</label>
@@ -422,7 +418,7 @@
                                     </select>
                                 </div>
                                 <div class="col-sm-6">
-                                    <label class="form-label small fw-semibold text-secondary">Teléfono</label>
+                                    <label class="form-label small fw-semibold text-secondary">Celular</label>
                                     <input type="tel" class="form-control" id="newEstTelefono" maxlength="9" placeholder="987654321">
                                 </div>
                             </div>

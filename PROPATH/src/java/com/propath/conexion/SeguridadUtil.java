@@ -66,4 +66,55 @@ public final class SeguridadUtil {
         }
         return sb.toString();
     }
+
+    /**
+     * Valida celular peruano: exactamente 9 dígitos numéricos comenzando en 9.
+     */
+    public static boolean esCelularValido(String celular) {
+        return celular != null && celular.trim().matches("^9[0-9]{8}$");
+    }
+
+    /**
+     * Valida RUC peruano: exactamente 11 dígitos numéricos.
+     */
+    public static boolean esRucValido(String ruc) {
+        return ruc != null && ruc.trim().matches("^[0-9]{11}$");
+    }
+
+    /**
+     * Valida contraseña nueva: mínimo 8 caracteres, al menos 1 letra, 1 número y 1 carácter especial.
+     */
+    public static boolean esContrasenaSegura(String password) {
+        if (password == null || password.length() < 8) {
+            return false;
+        }
+        boolean tieneLetra = false;
+        boolean tieneNumero = false;
+        boolean tieneEspecial = false;
+        for (int i = 0; i < password.length(); i++) {
+            char c = password.charAt(i);
+            if (Character.isWhitespace(c)) {
+                return false;
+            }
+            if (Character.isLetter(c)) {
+                tieneLetra = true;
+            } else if (Character.isDigit(c)) {
+                tieneNumero = true;
+            } else {
+                tieneEspecial = true;
+            }
+        }
+        return tieneLetra && tieneNumero && tieneEspecial;
+    }
+
+    /**
+     * Obtiene la IP real de origen desde la conexión TCP (no confía en headers manipulables por el cliente).
+     */
+    public static String obtenerIpCliente(jakarta.servlet.http.HttpServletRequest request) {
+        if (request == null || request.getRemoteAddr() == null || request.getRemoteAddr().trim().isEmpty()) {
+            return "127.0.0.1";
+        }
+        String ip = request.getRemoteAddr().trim();
+        return ip.length() > 45 ? ip.substring(0, 45) : ip;
+    }
 }

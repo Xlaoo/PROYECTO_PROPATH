@@ -491,4 +491,33 @@ public class UsuarioDAO {
             }
         }
     }
+
+    /**
+     * Verifica si un número de celular ya está registrado en otra cuenta de estudiante o empresa.
+     * Al editar, permite conservar el número propio pasando su id_usuario en idUsuarioExcluir.
+     */
+    public boolean existeTelefonoEnOtroUsuario(String telefono, int idUsuarioExcluir) {
+        if (telefono == null || telefono.trim().isEmpty()) {
+            return false;
+        }
+        String tel = telefono.trim();
+        String sql = "SELECT 1 FROM ("
+                + "SELECT id_usuario FROM estudiantes WHERE telefono = ? AND id_usuario <> ? "
+                + "UNION ALL "
+                + "SELECT id_usuario FROM empresas WHERE telefono = ? AND id_usuario <> ?"
+                + ") t LIMIT 1";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, tel);
+            ps.setInt(2, idUsuarioExcluir);
+            ps.setString(3, tel);
+            ps.setInt(4, idUsuarioExcluir);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
 }

@@ -13,7 +13,28 @@ import java.sql.SQLException;
 public class ControlIntentosLoginDAO {
 
     public static final int MAX_INTENTOS_FALLIDOS = 5;
-    public static final int MINUTOS_BLOQUEO = 15;
+    public static final int MINUTOS_BLOQUEO = 2;
+
+    public long obtenerSegundosBloqueoPorIp(String ipOrigen) {
+        if (ipOrigen == null || ipOrigen.trim().isEmpty()) {
+            return 0L;
+        }
+        return obtenerSegundosBloqueoRestantes("ip:" + ipOrigen.trim());
+    }
+
+    public int registrarIntentoFallidoIp(String ipOrigen) {
+        if (ipOrigen == null || ipOrigen.trim().isEmpty()) {
+            return 0;
+        }
+        return registrarIntentoFallido("ip:" + ipOrigen.trim(), ipOrigen.trim());
+    }
+
+    public void limpiarIntentosIp(String ipOrigen) {
+        if (ipOrigen == null || ipOrigen.trim().isEmpty()) {
+            return;
+        }
+        limpiarIntentos("ip:" + ipOrigen.trim());
+    }
 
     /**
      * Retorna los segundos restantes de bloqueo para un identificador (correo),

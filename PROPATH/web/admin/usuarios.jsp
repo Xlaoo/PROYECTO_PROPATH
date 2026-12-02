@@ -76,11 +76,7 @@
                                                                 cuentas registradas</p>
                                                         </div>
                                                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                                                            <button type="button"
-                                                               class="btn btn-success rounded-pill px-3 py-2 fw-semibold d-flex align-items-center gap-2 shadow-sm"
-                                                               onclick="abrirModalNuevoUsuario()">
-                                                                <i class="bi bi-person-plus-fill fs-6"></i> Nuevo Usuario
-                                                            </button>
+                                                            
                                                             <a href="${pageContext.request.contextPath}/admin/reporte-usuarios?busqueda=<%= java.net.URLEncoder.encode(busqueda, "UTF-8") %>&rol=<%= java.net.URLEncoder.encode(rol, "UTF-8") %>&estado=<%= java.net.URLEncoder.encode(estado, "UTF-8") %>"
                                                                target="_blank"
                                                                class="btn btn-outline-danger rounded-pill px-3 py-2 fw-semibold d-flex align-items-center gap-2 shadow-sm"
@@ -154,10 +150,7 @@
                                                             </h2>
                                                             <div class="search-box-custom">
                                                                 <i class="bi bi-search search-icon"></i>
-                                                                <input type="text"
-                                                                    class="form-control table-search-input"
-                                                                    data-table="tablaUsuarios"
-                                                                    placeholder="Filtrado rápido en tabla...">
+                                                                
                                                             </div>
                                                         </div>
 
@@ -270,15 +263,7 @@
                                                                                             onclick="verDetallesUsuario(this)">
                                                                                             <i class="bi bi-eye"></i>
                                                                                         </button>
-                                                                                        <button type="button"
-                                                                                            class="btn-action btn-action-edit"
-                                                                                            title="Cambiar estado de usuario"
-                                                                                            data-id="<%= u.getId() %>"
-                                                                                            data-nombre="<%= u.getNombre() %> <%= u.getApellidos() != null ? u.getApellidos() : "" %>"
-                                                                                            data-estado="<%= u.getEstado() %>"
-                                                                                            onclick="abrirModalEstadoUsuario(this)">
-                                                                                            <i class="bi bi-sliders"></i>
-                                                                                        </button>
+                                                                                        
                                                                                         <button type="button"
                                                                                             class="btn-action btn-action-danger"
                                                                                             title="Eliminar usuario"

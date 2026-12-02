@@ -426,5 +426,37 @@
             }
         });
     </script>
+<%
+    Long segBloqueoAttr = (Long) request.getAttribute("segundosBloqueo");
+    long segBloqueoInit = (segBloqueoAttr != null && segBloqueoAttr > 0) ? segBloqueoAttr : 0L;
+%>
+<script>
+(function() {
+    var seg = <%= segBloqueoInit %>;
+    if (seg <= 0) return;
+    var alertas = document.querySelector('.alert-danger') || document.body;
+    var span = document.createElement('div');
+    span.id = 'propath-bloqueo-timer';
+    span.className = 'mt-2 fw-bold text-danger';
+    alertas.appendChild(span);
+    var btn = document.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    function fmt(s) {
+        var m = Math.floor(s / 60), r = s % 60;
+        return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+    }
+    span.textContent = 'Tiempo restante de bloqueo: ' + fmt(seg);
+    var iv = setInterval(function() {
+        seg--;
+        if (seg <= 0) {
+            clearInterval(iv);
+            span.textContent = 'El bloqueo ha finalizado. Ya puedes intentar nuevamente.';
+            if (btn) btn.disabled = false;
+        } else {
+            span.textContent = 'Tiempo restante de bloqueo: ' + fmt(seg);
+        }
+    }, 1000);
+})();
+</script>
 </body>
 </html>

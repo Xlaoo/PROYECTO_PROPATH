@@ -181,15 +181,7 @@
                                                         onclick="abrirModalEstadoPostulacionAdmin(this)">
                                                     <i class="bi bi-pencil-square"></i>
                                                 </button>
-                                                <button type="button"
-                                                        class="btn-action btn-action-danger"
-                                                        title="Eliminar postulación"
-                                                        data-bs-toggle="tooltip"
-                                                        data-id="<%= pos.getId() %>"
-                                                        data-estudiante="<%= SeguridadUtil.escaparHtml(pos.getEstudiante()) %>"
-                                                        onclick="eliminarPostulacionAdmin(this.dataset.id, this.dataset.estudiante)">
-                                                    <i class="bi bi-trash"></i>
-                                                </button>
+                                                
                                             </div>
                                         </td>
                                     </tr>

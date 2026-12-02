@@ -65,11 +65,7 @@
                                                 empleadoras registradas en ProPath</p>
                                         </div>
                                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                                            <button type="button"
-                                                class="btn btn-success rounded-pill px-3 py-2 fw-semibold shadow-sm"
-                                                onclick="abrirModalNuevaEmpresa()">
-                                                <i class="bi bi-building-add me-1"></i> Nueva Empresa
-                                            </button>
+                                            
                                             <a href="${pageContext.request.contextPath}/admin/empresas/dashboard"
                                                 class="btn btn-primary rounded-pill px-3 py-2 fw-semibold shadow-sm">
                                                 <i class="bi bi-bar-chart-line-fill me-1"></i> Ver dashboard de empresas

@@ -230,15 +230,72 @@ public class OfertaPracticaDAO {
         }
     }
 
+    /**
+     * Cierra la oferta conservando su registro en ofertas_practicas con estado CERRADA
+     * y elimina transaccionalmente todos sus datos dependientes (mensajes de chat, entrevistas,
+     * respuestas, postulaciones, favoritas y reportes).
+     */
+    public boolean cerrarYLimpiarDatos(int idOferta) {
+        if (idOferta <= 0) return false;
+        try (Connection conn = ConexionBD.getConexion()) {
+            conn.setAutoCommit(false);
+            try {
+                limpiarDependientesOferta(conn, idOferta, false);
+                try (PreparedStatement ps = conn.prepareStatement("UPDATE ofertas_practicas SET estado = 'CERRADA' WHERE id_oferta = ?")) {
+                    ps.setInt(1, idOferta);
+                    ps.executeUpdate();
+                }
+                conn.commit();
+                return true;
+            } catch (SQLException e) {
+                conn.rollback();
+                e.printStackTrace();
+                return false;
+            } finally {
+                conn.setAutoCommit(true);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    private void limpiarDependientesOferta(Connection conn, int idOferta, boolean incluirCarreras) throws SQLException {
+        String[] sqlsPost = {
+            "DELETE FROM chat_postulacion_mensajes WHERE id_postulacion IN (SELECT id_postulacion FROM postulaciones WHERE id_oferta = ?)",
+            "DELETE FROM entrevistas WHERE id_postulacion IN (SELECT id_postulacion FROM postulaciones WHERE id_oferta = ?)",
+            "DELETE FROM respuestas_postulacion WHERE id_postulacion IN (SELECT id_postulacion FROM postulaciones WHERE id_oferta = ?)",
+            "DELETE FROM postulaciones WHERE id_oferta = ?",
+            "DELETE FROM ofertas_favoritas WHERE id_oferta = ?",
+            "DELETE FROM reportes_ofertas WHERE id_oferta = ?"
+        };
+        for (String sql : sqlsPost) {
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, idOferta);
+                ps.executeUpdate();
+            }
+        }
+        if (incluirCarreras) {
+            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM oferta_carreras WHERE id_oferta = ?")) {
+                ps.setInt(1, idOferta);
+                ps.executeUpdate();
+            }
+        }
+    }
+
     public boolean actualizarEstado(int idOferta, String nuevoEstado) {
         if (idOferta <= 0 || nuevoEstado == null || nuevoEstado.trim().isEmpty()) {
             return false;
         }
-        String sql = "UPDATE ofertas_practicas SET estado = ? WHERE id_oferta = ?";
+        String estNorm = nuevoEstado.trim().toUpperCase();
+        String sql = "UPDATE ofertas_practicas "
+                + "SET ciclo_convocatoria = IF(estado IN ('CERRADA', 'INACTIVA') AND ? = 'ACTIVA', ciclo_convocatoria + 1, ciclo_convocatoria), "
+                + "estado = ? WHERE id_oferta = ?";
         try (Connection conn = ConexionBD.getConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, nuevoEstado.trim().toUpperCase());
-            ps.setInt(2, idOferta);
+            ps.setString(1, estNorm);
+            ps.setString(2, estNorm);
+            ps.setInt(3, idOferta);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
