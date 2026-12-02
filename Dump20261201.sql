@@ -1,21 +1,27 @@
-CREATE DATABASE  IF NOT EXISTS `propath_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
-USE `propath_db`;
--- MySQL dump 10.13  Distrib 8.0.43, for Win64 (x86_64)
+-- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
 --
 -- Host: localhost    Database: propath_db
 -- ------------------------------------------------------
--- Server version	9.4.0
+-- Server version	8.0.46
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!50503 SET NAMES utf8 */;
+/*!50503 SET NAMES utf8mb4 */;
 /*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
 /*!40103 SET TIME_ZONE='+00:00' */;
 /*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Current Database: `propath_db`
+--
+
+CREATE DATABASE /*!32312 IF NOT EXISTS*/ `propath_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+
+USE `propath_db`;
 
 --
 -- Table structure for table `administradores`
@@ -27,7 +33,7 @@ DROP TABLE IF EXISTS `administradores`;
 CREATE TABLE `administradores` (
   `id_administrador` int NOT NULL AUTO_INCREMENT,
   `id_usuario` int NOT NULL,
-  `cargo` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT 'Administrador General',
+  `cargo` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'Administrador General',
   PRIMARY KEY (`id_administrador`),
   UNIQUE KEY `id_usuario` (`id_usuario`),
   CONSTRAINT `fk_administradores_usuarios` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`) ON DELETE CASCADE
@@ -53,13 +59,13 @@ DROP TABLE IF EXISTS `catalogo_carreras`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `catalogo_carreras` (
   `id_carrera` int NOT NULL AUTO_INCREMENT,
-  `nombre` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `area` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'General',
-  `estado` enum('ACTIVO','INACTIVO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVO',
+  `nombre` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `area` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'General',
+  `estado` enum('ACTIVO','INACTIVO') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVO',
   `fecha_registro` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_carrera`),
   UNIQUE KEY `nombre` (`nombre`)
-) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -81,14 +87,14 @@ DROP TABLE IF EXISTS `catalogo_universidades`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `catalogo_universidades` (
   `id_universidad` int NOT NULL AUTO_INCREMENT,
-  `nombre` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `siglas` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `tipo` enum('PUBLICA','PRIVADA') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PRIVADA',
-  `estado` enum('ACTIVO','INACTIVO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVO',
+  `nombre` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `siglas` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `tipo` enum('PUBLICA','PRIVADA') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PRIVADA',
+  `estado` enum('ACTIVO','INACTIVO') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVO',
   `fecha_registro` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_universidad`),
   UNIQUE KEY `nombre` (`nombre`)
-) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -111,9 +117,9 @@ DROP TABLE IF EXISTS `chat_postulacion_mensajes`;
 CREATE TABLE `chat_postulacion_mensajes` (
   `id_mensaje` int NOT NULL AUTO_INCREMENT,
   `id_postulacion` int NOT NULL,
-  `remitente_tipo` enum('EMPRESA','ESTUDIANTE') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `remitente_tipo` enum('EMPRESA','ESTUDIANTE') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `remitente_id` int NOT NULL,
-  `mensaje` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `mensaje` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `leido` tinyint(1) NOT NULL DEFAULT '0',
   `fecha_envio` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_mensaje`),
@@ -141,14 +147,14 @@ DROP TABLE IF EXISTS `chat_soporte_conversaciones`;
 CREATE TABLE `chat_soporte_conversaciones` (
   `id_conversacion` int NOT NULL AUTO_INCREMENT,
   `id_empresa` int NOT NULL,
-  `asunto` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `estado` enum('ABIERTA','CERRADA') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ABIERTA',
+  `asunto` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `estado` enum('ABIERTA','CERRADA') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ABIERTA',
   `fecha_creacion` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `fecha_actualizacion` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_conversacion`),
   KEY `idx_soporte_emp` (`id_empresa`,`fecha_actualizacion`),
   CONSTRAINT `chat_soporte_conversaciones_ibfk_1` FOREIGN KEY (`id_empresa`) REFERENCES `empresas` (`id_empresa`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -170,16 +176,16 @@ DROP TABLE IF EXISTS `chat_soporte_mensajes`;
 CREATE TABLE `chat_soporte_mensajes` (
   `id_mensaje` int NOT NULL AUTO_INCREMENT,
   `id_conversacion` int NOT NULL,
-  `remitente_tipo` enum('EMPRESA','ADMIN') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `remitente_tipo` enum('EMPRESA','ADMIN') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `remitente_id` int NOT NULL,
-  `nombre_remitente` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `mensaje` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nombre_remitente` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `mensaje` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `leido` tinyint(1) NOT NULL DEFAULT '0',
   `fecha_envio` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_mensaje`),
   KEY `idx_soporte_msg` (`id_conversacion`,`fecha_envio`),
   CONSTRAINT `chat_soporte_mensajes_ibfk_1` FOREIGN KEY (`id_conversacion`) REFERENCES `chat_soporte_conversaciones` (`id_conversacion`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -201,11 +207,11 @@ DROP TABLE IF EXISTS `codigos_verificacion_correo`;
 CREATE TABLE `codigos_verificacion_correo` (
   `id_codigo` int NOT NULL AUTO_INCREMENT,
   `id_usuario` int NOT NULL,
-  `correo_actual` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `nuevo_correo` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `codigo_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `correo_actual` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nuevo_correo` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `codigo_hash` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `intentos_restantes` int NOT NULL DEFAULT '5',
-  `estado` enum('PENDIENTE','USADO','EXPIRADO','BLOQUEADO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDIENTE',
+  `estado` enum('PENDIENTE','USADO','EXPIRADO','BLOQUEADO') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDIENTE',
   `fecha_creacion` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `fecha_expiracion` timestamp NOT NULL DEFAULT ((now() + interval 10 minute)),
   PRIMARY KEY (`id_codigo`),
@@ -244,7 +250,7 @@ CREATE TABLE `control_intentos_login` (
   KEY `idx_identificador` (`identificador`),
   KEY `idx_ip` (`ip_origen`),
   KEY `idx_bloqueo` (`fecha_bloqueo`)
-) ENGINE=InnoDB AUTO_INCREMENT=138 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=157 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -266,16 +272,16 @@ DROP TABLE IF EXISTS `documentos_estudiante`;
 CREATE TABLE `documentos_estudiante` (
   `id_documento` int NOT NULL AUTO_INCREMENT,
   `id_estudiante` int NOT NULL,
-  `tipo_documento` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'CV',
-  `nombre_archivo` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `archivo_ruta` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tipo_documento` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'CV',
+  `nombre_archivo` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `archivo_ruta` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `tamanio_bytes` bigint NOT NULL,
-  `content_type` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'application/pdf',
+  `content_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'application/pdf',
   `fecha_subida` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_documento`),
   KEY `fk_documentos_estudiante` (`id_estudiante`),
   CONSTRAINT `fk_documentos_estudiante` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiantes` (`id_estudiante`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -298,17 +304,17 @@ DROP TABLE IF EXISTS `empresas`;
 CREATE TABLE `empresas` (
   `id_empresa` int NOT NULL AUTO_INCREMENT,
   `id_usuario` int NOT NULL,
-  `razon_social` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `ruc` varchar(11) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `telefono` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `direccion` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `descripcion` text COLLATE utf8mb4_unicode_ci,
-  `estado` enum('PENDIENTE','APROBADA','RECHAZADA','SUSPENDIDA') COLLATE utf8mb4_unicode_ci DEFAULT 'PENDIENTE',
+  `razon_social` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ruc` varchar(11) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `telefono` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `direccion` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `descripcion` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `estado` enum('PENDIENTE','APROBADA','RECHAZADA','SUSPENDIDA') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'PENDIENTE',
   PRIMARY KEY (`id_empresa`),
   UNIQUE KEY `id_usuario` (`id_usuario`),
   UNIQUE KEY `ruc` (`ruc`),
   CONSTRAINT `empresas_ibfk_1` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`)
-) ENGINE=InnoDB AUTO_INCREMENT=106 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=112 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -333,15 +339,15 @@ CREATE TABLE `entrevistas` (
   `id_postulacion` int NOT NULL,
   `fecha` date NOT NULL,
   `hora` time NOT NULL,
-  `modalidad` enum('VIRTUAL','PRESENCIAL') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `enlace_lugar` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `estado` enum('PENDIENTE','PROGRAMADA','CONFIRMADA','REALIZADA','CANCELADA') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PROGRAMADA',
-  `observaciones` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `modalidad` enum('VIRTUAL','PRESENCIAL') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `enlace_lugar` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `estado` enum('PENDIENTE','PROGRAMADA','CONFIRMADA','REALIZADA','CANCELADA') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PROGRAMADA',
+  `observaciones` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `fecha_creacion` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_entrevista`),
   KEY `fk_entrevista_postulacion` (`id_postulacion`),
   CONSTRAINT `fk_entrevista_postulacion` FOREIGN KEY (`id_postulacion`) REFERENCES `postulaciones` (`id_postulacion`)
-) ENGINE=InnoDB AUTO_INCREMENT=35 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=38 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -364,20 +370,20 @@ DROP TABLE IF EXISTS `estudiantes`;
 CREATE TABLE `estudiantes` (
   `id_estudiante` int NOT NULL AUTO_INCREMENT,
   `id_usuario` int NOT NULL,
-  `dni` varchar(8) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `apellidos` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `nombres` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `universidad` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `carrera` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dni` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `apellidos` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nombres` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `universidad` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `carrera` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `ciclo` int DEFAULT NULL,
-  `telefono` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `cv` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `foto_perfil` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `telefono` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `cv` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `foto_perfil` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id_estudiante`),
   UNIQUE KEY `id_usuario` (`id_usuario`),
   UNIQUE KEY `dni` (`dni`),
   CONSTRAINT `estudiantes_ibfk_1` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`)
-) ENGINE=InnoDB AUTO_INCREMENT=141 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=151 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -386,31 +392,43 @@ CREATE TABLE `estudiantes` (
 
 LOCK TABLES `estudiantes` WRITE;
 /*!40000 ALTER TABLE `estudiantes` DISABLE KEYS */;
-INSERT INTO `estudiantes` VALUES (40,235,NULL,'Exposicion','EstudianteTest','UPN','Ingenieria de Sistemas',6,'999111222',NULL,NULL),(41,236,NULL,'Vega','Hugo','UPC','Medicina',4,'912321123',NULL,NULL),(70,374,NULL,'Mendoza','Jose','UNI','Ingenieria industrial',5,'999123213','226434SIST1402A.pdf',NULL),(71,376,NULL,'Mendoza','josue','UNI','Ingenieria de Software',7,'999123113','Cuestionario_Inclusion_6_Semanas.pdf',NULL),(72,377,NULL,'rosales','Hugo','UCV','Ingenieria ambiental',3,'981297940','Servicio_Desinteresado_10_Diapositivas.pdf',NULL),(80,391,NULL,'Perez Gomez','Carlos','UPN','Ingenieria de Sistemas',7,'987654321','',NULL),(84,398,NULL,'Mendoza Vega','Carlos','UPN','Ingenieria de Sistemas',8,'987654321','',NULL),(88,405,NULL,'Gomez','Test Alumno Web','Universidad Nacional','Ingenieria de Software',8,'999999991','',NULL),(136,486,'77777777','Rosales','Rafael','UPN','Ingenieria de Sistemas',8,'999999999','SWD T3 - Enunciado.pdf',NULL),(137,488,'66666666','rosales','rafa','Universidad de Lima','Ingeniería de Sistemas',10,'978575474','CV_Rafael_Rosales (1).pdf',NULL),(140,491,'99999999','Multains','Xlafo','Universidad César Vallejo','Ingeniería de Software',8,'999999999','','foto_est_140_0a7587f92f.png');
+INSERT INTO `estudiantes` VALUES (40,235,NULL,'Exposicion','EstudianteTest','UPN','Ingenieria de Sistemas',6,'999111222',NULL,NULL),(41,236,NULL,'Vega','Hugo','UPC','Medicina',4,'912321123',NULL,NULL),(70,374,NULL,'Mendoza','Jose','UNI','Ingenieria industrial',5,'999123213','226434SIST1402A.pdf',NULL),(71,376,NULL,'Mendoza','josue','UNI','Ingenieria de Software',7,'999123113','Cuestionario_Inclusion_6_Semanas.pdf',NULL),(72,377,NULL,'rosales','Hugo','UCV','Ingenieria ambiental',3,'981297940','Servicio_Desinteresado_10_Diapositivas.pdf',NULL),(80,391,NULL,'Perez Gomez','Carlos','UPN','Ingenieria de Sistemas',7,'987654321','',NULL),(84,398,NULL,'Mendoza Vega','Carlos','UPN','Ingenieria de Sistemas',8,'987654321','',NULL),(88,405,NULL,'Gomez','Test Alumno Web','Universidad Nacional','Ingenieria de Software',8,'999999991','',NULL),(136,486,'77777777','Rosales','Rafael','UPN','Ingenieria de Sistemas',8,'999999999','SWD T3 - Enunciado.pdf',NULL),(137,488,'66666666','rosales','rafa','Universidad de Lima','Ingeniería de Sistemas',10,'978575474','CV_Rafael_Rosales (1).pdf',NULL),(140,491,'99999999','Multains','Xlafo','Universidad César Vallejo','Ingeniería de Software',8,'999999999','','foto_est_140_0a7587f92f.png'),(141,492,'74385241','Delgado de la flor','Luz','Universidad Privada del Norte','Ingeniería de Sistemas',8,'963852741','',NULL);
 /*!40000 ALTER TABLE `estudiantes` ENABLE KEYS */;
 UNLOCK TABLES;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
-DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_estudiantes_nombres_insert` BEFORE INSERT ON `estudiantes` FOR EACH ROW BEGIN
-    SET NEW.nombres = (
-        SELECT u.nombre
-        FROM usuarios u
-        WHERE u.id_usuario = NEW.id_usuario
-        LIMIT 1
-    );
-END */;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
+
+--
+-- Table structure for table `historial_actividad`
+--
+
+DROP TABLE IF EXISTS `historial_actividad`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `historial_actividad` (
+  `id_actividad` int NOT NULL AUTO_INCREMENT,
+  `id_usuario` int DEFAULT NULL,
+  `rol` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'SISTEMA',
+  `modulo` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `accion` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `descripcion` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ip_origen` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `fecha_registro` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_actividad`),
+  KEY `idx_hist_usuario` (`id_usuario`),
+  KEY `idx_hist_rol` (`rol`),
+  KEY `idx_hist_modulo` (`modulo`),
+  KEY `idx_hist_fecha` (`fecha_registro`),
+  CONSTRAINT `fk_hist_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `historial_actividad`
+--
+
+LOCK TABLES `historial_actividad` WRITE;
+/*!40000 ALTER TABLE `historial_actividad` DISABLE KEYS */;
+/*!40000 ALTER TABLE `historial_actividad` ENABLE KEYS */;
+UNLOCK TABLES;
 
 --
 -- Table structure for table `oferta_carreras`
@@ -440,6 +458,36 @@ INSERT INTO `oferta_carreras` VALUES (53,1),(89,1),(114,1),(115,1),(53,2),(89,2)
 UNLOCK TABLES;
 
 --
+-- Table structure for table `ofertas_favoritas`
+--
+
+DROP TABLE IF EXISTS `ofertas_favoritas`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ofertas_favoritas` (
+  `id_favorito` int NOT NULL AUTO_INCREMENT,
+  `id_estudiante` int NOT NULL,
+  `id_oferta` int NOT NULL,
+  `fecha_guardado` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_favorito`),
+  UNIQUE KEY `uq_favorito_est_oferta` (`id_estudiante`,`id_oferta`),
+  KEY `idx_fav_estudiante` (`id_estudiante`),
+  KEY `idx_fav_oferta` (`id_oferta`),
+  CONSTRAINT `fk_fav_estudiante` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiantes` (`id_estudiante`) ON DELETE CASCADE,
+  CONSTRAINT `fk_fav_oferta` FOREIGN KEY (`id_oferta`) REFERENCES `ofertas_practicas` (`id_oferta`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ofertas_favoritas`
+--
+
+LOCK TABLES `ofertas_favoritas` WRITE;
+/*!40000 ALTER TABLE `ofertas_favoritas` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ofertas_favoritas` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `ofertas_practicas`
 --
 
@@ -449,22 +497,22 @@ DROP TABLE IF EXISTS `ofertas_practicas`;
 CREATE TABLE `ofertas_practicas` (
   `id_oferta` int NOT NULL AUTO_INCREMENT,
   `id_empresa` int NOT NULL,
-  `titulo` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `descripcion` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `requisitos` text COLLATE utf8mb4_unicode_ci,
-  `carrera` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `modalidad` enum('PRESENCIAL','VIRTUAL','HIBRIDA') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `titulo` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `descripcion` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `requisitos` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `carrera` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `modalidad` enum('PRESENCIAL','VIRTUAL','HIBRIDA') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `vacantes` int NOT NULL,
   `fecha_publicacion` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `fecha_limite` date NOT NULL,
-  `estado` enum('PENDIENTE','ACTIVA','RECHAZADA','CERRADA','INACTIVA') COLLATE utf8mb4_unicode_ci DEFAULT 'PENDIENTE',
-  `ubicacion` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `remuneracion` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `estado` enum('PENDIENTE','ACTIVA','RECHAZADA','CERRADA','INACTIVA') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'PENDIENTE',
+  `ubicacion` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `remuneracion` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `ciclo_convocatoria` int NOT NULL DEFAULT '1',
   PRIMARY KEY (`id_oferta`),
   KEY `id_empresa` (`id_empresa`),
   CONSTRAINT `ofertas_practicas_ibfk_1` FOREIGN KEY (`id_empresa`) REFERENCES `empresas` (`id_empresa`)
-) ENGINE=InnoDB AUTO_INCREMENT=118 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=124 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -473,7 +521,7 @@ CREATE TABLE `ofertas_practicas` (
 
 LOCK TABLES `ofertas_practicas` WRITE;
 /*!40000 ALTER TABLE `ofertas_practicas` DISABLE KEYS */;
-INSERT INTO `ofertas_practicas` VALUES (53,80,'Practicante de Desarrollo Java','Siempre a un paso para llegar al exito..','- Estudiante de los ?ltimos ciclos de Ingenier?a de Sistemas, Ingenier?a de Software, Inform?tica o carreras afines.\\r\\n- Conocimientos b?sicos de Java y programaci?n orientada a objetos.\\r\\n- Conocimientos de bases de datos MySQL y consultas SQL.\\r\\n- Conocimientos b?sicos de desarrollo de aplicaciones web y servicios REST.\\r\\n- Inter?s en el desarrollo y mantenimiento de sistemas de gesti?n de cr?ditos.\\r\\n- Capacidad para apoyar en m?dulos de solicitudes de cr?dito, evaluaci?n crediticia y seguimiento de pagos.\\r\\n- Conocimientos b?sicos de Git y control de versiones (deseable).\\r\\n- Responsabilidad, trabajo en equipo, capacidad de an?lisis y disposici?n para aprender.\\r\\n- Tambien ser un chico desiplinado y sin tener problemas de horarios','Ingeniería de Sistemas / Ingeniería de Software','VIRTUAL',4,'2026-10-22 07:19:46','2026-11-30','ACTIVA','Miraflores, Lima','S/ 520',1),(89,80,'Practicante de Desarrollo Java','Es una oferta laboral espectacular','si quieres ser parte de nuestra empresa neceistas saber estos requisitos','Ingeniería de Sistemas, Ingeniería de Software','VIRTUAL',2,'2026-10-30 16:32:50','2026-11-03','CERRADA','San juan de Miraflores,Lima','700',1),(114,105,'Asistente en TI','Realizara instalaciones en redes y dar soporte  a las personas de la empresa cuando lo solicitan','octavo ciclo en adelante o egresado de la carrera, tener conocimientos previos y preparados, S/E en temas de trabajos','Ingenieria de sistemas/ Ingenieria de software/ Ciberseguridad/ o alguna carrera relacionada a sistemas','PRESENCIAL',3,'2026-11-27 03:36:18','2026-11-30','ACTIVA','Miraflores, Lima','700',1),(115,105,'Practicante de Desarrollo Java','apoyar en el desarrollo de microservicios utilizando java y spring boot. participar en las reuniones de planificacion y daily scrums. Colaborar en la documentacion tecnica y pruebas unitarias.','Estudiante de ultimos ciclos de ingenieria de sistemas o afines. conocimeinto intermedio de java y git. deseable familiaridad con metodologias agiles(Scrum) y muchas ganas de aprender','Ingeniería de Sistemas / Ingeniería de Software','HIBRIDA',1,'2026-11-28 22:56:57','2026-12-15','ACTIVA','San juan de Miraflores,Lima','1200.00',1),(116,105,'Recursos humanos','bla bla bla','Ser listo','Contabilidad y Finanzas','PRESENCIAL',3,'2026-11-28 23:29:55','2026-12-11','ACTIVA','San Juan De Lurigancho','1500.00',1),(117,105,'Practicante para practicas pre profesionales','Tu puedes','Solo imagina','Administración de Empresas / Ciencias de la Computación / Diseño Gráfico y Publicitario','HIBRIDA',4,'2026-11-29 00:04:51','2026-11-30','ACTIVA','Miraflores','1000.00',1);
+INSERT INTO `ofertas_practicas` VALUES (53,80,'Practicante de Desarrollo Java','Siempre a un paso para llegar al exito..','- Estudiante de los ?ltimos ciclos de Ingenier?a de Sistemas, Ingenier?a de Software, Inform?tica o carreras afines.\\r\\n- Conocimientos b?sicos de Java y programaci?n orientada a objetos.\\r\\n- Conocimientos de bases de datos MySQL y consultas SQL.\\r\\n- Conocimientos b?sicos de desarrollo de aplicaciones web y servicios REST.\\r\\n- Inter?s en el desarrollo y mantenimiento de sistemas de gesti?n de cr?ditos.\\r\\n- Capacidad para apoyar en m?dulos de solicitudes de cr?dito, evaluaci?n crediticia y seguimiento de pagos.\\r\\n- Conocimientos b?sicos de Git y control de versiones (deseable).\\r\\n- Responsabilidad, trabajo en equipo, capacidad de an?lisis y disposici?n para aprender.\\r\\n- Tambien ser un chico desiplinado y sin tener problemas de horarios','Ingeniería de Sistemas / Ingeniería de Software','VIRTUAL',4,'2026-10-22 07:19:46','2026-11-30','CERRADA','Miraflores, Lima','S/ 520',1),(89,80,'Practicante de Desarrollo Java','Es una oferta laboral espectacular','si quieres ser parte de nuestra empresa neceistas saber estos requisitos','Ingeniería de Sistemas, Ingeniería de Software','VIRTUAL',2,'2026-10-30 16:32:50','2026-11-03','CERRADA','San juan de Miraflores,Lima','700',1),(114,105,'Asistente en TI','Realizara instalaciones en redes y dar soporte  a las personas de la empresa cuando lo solicitan','octavo ciclo en adelante o egresado de la carrera, tener conocimientos previos y preparados, S/E en temas de trabajos','Ingenieria de sistemas/ Ingenieria de software/ Ciberseguridad/ o alguna carrera relacionada a sistemas','PRESENCIAL',3,'2026-11-27 03:36:18','2026-11-30','CERRADA','Miraflores, Lima','700',1),(115,105,'Practicante de Desarrollo Java','apoyar en el desarrollo de microservicios utilizando java y spring boot. participar en las reuniones de planificacion y daily scrums. Colaborar en la documentacion tecnica y pruebas unitarias.','Estudiante de ultimos ciclos de ingenieria de sistemas o afines. conocimeinto intermedio de java y git. deseable familiaridad con metodologias agiles(Scrum) y muchas ganas de aprender','Ingeniería de Sistemas / Ingeniería de Software','HIBRIDA',1,'2026-11-28 22:56:57','2026-12-15','ACTIVA','San juan de Miraflores,Lima','1200.00',1),(116,105,'Recursos humanos','bla bla bla','Ser listo','Contabilidad y Finanzas','PRESENCIAL',3,'2026-11-28 23:29:55','2026-12-11','ACTIVA','San Juan De Lurigancho','1500.00',1),(117,105,'Practicante para practicas pre profesionales','Tu puedes','Solo imagina','Administración de Empresas / Ciencias de la Computación / Diseño Gráfico y Publicitario','HIBRIDA',4,'2026-11-29 00:04:51','2026-11-30','CERRADA','Miraflores','1000.00',1);
 /*!40000 ALTER TABLE `ofertas_practicas` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -489,8 +537,8 @@ CREATE TABLE `postulaciones` (
   `id_estudiante` int NOT NULL,
   `id_oferta` int NOT NULL,
   `fecha_postulacion` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `estado` enum('POSTULADO','EN_REVISION','SELECCIONADO','NO_SELECCIONADO','RETIRADO') COLLATE utf8mb4_unicode_ci DEFAULT 'POSTULADO',
-  `motivo_rechazo` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `estado` enum('POSTULADO','EN_REVISION','SELECCIONADO','NO_SELECCIONADO','RETIRADO') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'POSTULADO',
+  `motivo_rechazo` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `primer_mensaje_enviado` tinyint(1) NOT NULL DEFAULT '0',
   `ciclo_convocatoria` int NOT NULL DEFAULT '1',
   PRIMARY KEY (`id_postulacion`),
@@ -499,7 +547,7 @@ CREATE TABLE `postulaciones` (
   KEY `idx_post_estudiante` (`id_estudiante`),
   CONSTRAINT `postulaciones_ibfk_1` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiantes` (`id_estudiante`),
   CONSTRAINT `postulaciones_ibfk_2` FOREIGN KEY (`id_oferta`) REFERENCES `ofertas_practicas` (`id_oferta`)
-) ENGINE=InnoDB AUTO_INCREMENT=76 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=82 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -513,6 +561,41 @@ INSERT INTO `postulaciones` VALUES (28,71,53,'2026-10-22 18:56:48','SELECCIONADO
 UNLOCK TABLES;
 
 --
+-- Table structure for table `reportes_ofertas`
+--
+
+DROP TABLE IF EXISTS `reportes_ofertas`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `reportes_ofertas` (
+  `id_reporte` int NOT NULL AUTO_INCREMENT,
+  `id_oferta` int NOT NULL,
+  `id_estudiante` int NOT NULL,
+  `motivo` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `descripcion` varchar(1000) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `estado` enum('PENDIENTE','REVISADO','OFERTA_CERRADA','DESCARTADO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDIENTE',
+  `respuesta_admin` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `fecha_reporte` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `fecha_revision` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id_reporte`),
+  UNIQUE KEY `uq_reporte_est_oferta` (`id_estudiante`,`id_oferta`),
+  KEY `idx_rep_oferta` (`id_oferta`),
+  KEY `idx_rep_estado` (`estado`),
+  CONSTRAINT `fk_rep_estudiante` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiantes` (`id_estudiante`) ON DELETE CASCADE,
+  CONSTRAINT `fk_rep_oferta` FOREIGN KEY (`id_oferta`) REFERENCES `ofertas_practicas` (`id_oferta`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `reportes_ofertas`
+--
+
+LOCK TABLES `reportes_ofertas` WRITE;
+/*!40000 ALTER TABLE `reportes_ofertas` DISABLE KEYS */;
+/*!40000 ALTER TABLE `reportes_ofertas` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `respuestas_postulacion`
 --
 
@@ -523,12 +606,12 @@ CREATE TABLE `respuestas_postulacion` (
   `id_respuesta` int NOT NULL AUTO_INCREMENT,
   `id_postulacion` int NOT NULL,
   `numero_pregunta` int NOT NULL,
-  `pregunta` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `respuesta` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `pregunta` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `respuesta` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   PRIMARY KEY (`id_respuesta`),
   UNIQUE KEY `uk_respuesta_pregunta` (`id_postulacion`,`numero_pregunta`),
   CONSTRAINT `fk_respuesta_postulacion` FOREIGN KEY (`id_postulacion`) REFERENCES `postulaciones` (`id_postulacion`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=385 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=421 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -550,16 +633,16 @@ DROP TABLE IF EXISTS `usuarios`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `usuarios` (
   `id_usuario` int NOT NULL AUTO_INCREMENT,
-  `nombre` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `apellidos` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `correo` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `contrasena` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `rol` enum('ADMIN','EMPRESA','ESTUDIANTE') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `estado` enum('ACTIVO','INACTIVO','BLOQUEADO') COLLATE utf8mb4_unicode_ci DEFAULT 'ACTIVO',
+  `nombre` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `apellidos` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `correo` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `contrasena` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `rol` enum('ADMIN','EMPRESA','ESTUDIANTE') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `estado` enum('ACTIVO','INACTIVO','BLOQUEADO') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'ACTIVO',
   `fecha_registro` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_usuario`),
   UNIQUE KEY `correo` (`correo`)
-) ENGINE=InnoDB AUTO_INCREMENT=492 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=508 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -568,17 +651,9 @@ CREATE TABLE `usuarios` (
 
 LOCK TABLES `usuarios` WRITE;
 /*!40000 ALTER TABLE `usuarios` DISABLE KEYS */;
-INSERT INTO `usuarios` VALUES (60,'Administrador','PROPATH','rafarosalespapuico@gmail.com','$2a$10$FlP7rbhh0GvAONlOmFZ/hOe6deNgcnbTvjsZQ/DPZSvutEziUM7bu','ADMIN','ACTIVO','2026-10-21 06:53:32'),(235,'EstudianteTest','Exposicion','estudiante.test99@upn.pe','$2a$10$zJu5TMtmU8Ywbx7D79TNWeWFyknNXK6ss7xuRanlXNUFKZ4ZKtLTS','ESTUDIANTE','ACTIVO','2026-10-22 00:22:27'),(236,'Hugo','Vega','N00377791@upn.pe','$2a$10$bukdPNL6dCEmPRXXKtv4puZAGk4ddBgjZYM0frSD9hr/eBlcmQpcS','ESTUDIANTE','ACTIVO','2026-10-22 00:46:44'),(237,'Rosalinda','Papuico','Corp@INCLUCITA.COM','$2a$10$Xxuka1zbAnz0FWrq7GnDKOCdYd1KurkDl5KTBgvKl2jN.N/jiA6y.','EMPRESA','ACTIVO','2026-10-22 00:53:06'),(238,'Maria','Mesas','SAS@Ingenieros.com','$2a$10$I6IXSujFma6G4UuL8Gl4P.noZ7atzoUjEpsxUsCsauCznPW4e7Q5S','EMPRESA','ACTIVO','2026-10-22 01:20:22'),(374,'Jose','Mendoza','rafael@gmail.com','$2a$10$tTvvqzRDeVMGT.vy1bgd8Opk42NP6XxU.8l00eJuxyzlKLdOp6eGa','ESTUDIANTE','ACTIVO','2026-10-22 06:25:52'),(375,'Rafa','Rosales','Tito@Credi.com','$2a$10$KP62R9polcTwdfpZ4lmdveANK58xec4RRLkzV7ONFKwcVXtTGueum','EMPRESA','ACTIVO','2026-10-22 06:34:12'),(376,'josue','Mendoza','Peru@gmail.com','$2a$10$YIDOTNm6Qr3bv4smgX58v.UyjdMWTLaB/nxiMU6OtKdfgkzNnOYm2','ESTUDIANTE','ACTIVO','2026-10-22 18:55:50'),(377,'Hugo','rosales','Rosales@gmail.com','$2a$10$LyAtZ0c7nDShogxehAmos.f.VhmSssk/72c5Cgav4ZbtLKvYRvjH6','ESTUDIANTE','ACTIVO','2026-10-22 20:59:42'),(391,'Carlos','Perez Gomez','carlos.test.fase5@upn.pe','$2a$10$4YbjQEm2DJgUGbd76VvEC.9m7od5EO0kigaPSdZrMUo8N/8GGVvWi','ESTUDIANTE','ACTIVO','2026-10-23 00:12:33'),(392,'Rodrigo','Alvarez','contacto.fase5@innovatech.pe','$2a$10$8ATclb.i3wqPVexPmZCoNuukLqrLK4Fssm1JdYMCRrkxseoVLBTx.','EMPRESA','ACTIVO','2026-10-23 00:20:20'),(398,'Carlos','Mendoza Vega','est.web.1792722959@upn.pe','$2a$10$LmxrkzdziD8S0klNQYfKye/CYGwhR39ojhoW2a0nbl0pBZgByovsi','ESTUDIANTE','ACTIVO','2026-10-23 02:35:59'),(399,'Maria','Lopez','emp.1792723019@cloudtech.pe','$2a$10$o58VqKGGU/BUIso0HbTbhORuTrcHOYND05LA6MZocuXyk0AFuQiqq','EMPRESA','ACTIVO','2026-10-23 02:36:59'),(405,'Test Alumno Web','Gomez','alumno.web.1792724293@propath.com','$2a$10$VJ4ugqTNbAiqCxo3gY4.Rujc5WYHOS85CUKd2RPs7eKGfNlJl6xPS','ESTUDIANTE','ACTIVO','2026-10-23 02:58:13'),(486,'Rafael','Rosales','rosalespapuicorafa@gmail.com','$2a$10$sIkwZXXirPLGQmrdvRyQ0emjoiJfzvLXNBNQ8qMyU8nNE.fNV2Qua','ESTUDIANTE','ACTIVO','2026-11-12 05:30:42'),(487,'Maria','rasfa','perucorp0@gmail.com','$2a$10$LeVZml9qc1.nt/z2uVWiTu3ywjRrKkTSa4025dqjFlxR64H1nSKRW','EMPRESA','ACTIVO','2026-11-12 06:19:50'),(488,'rafa','rosales','gptplus139@gmail.com','$2a$10$4kx8VT1DTTL02o86xEGJ/.kdtEOVrTzJn4LHmyXBQcFDjeFNUCPmi','ESTUDIANTE','ACTIVO','2026-11-12 18:24:27'),(491,'Xlafo','Multains','rafitorosalespapuico99@gmail.com','$2a$10$Syj99LORPDTdql7XQXcyZONBBv5W3N5jD/YNUvDeqeUFkM4m381cq','ESTUDIANTE','ACTIVO','2026-11-28 23:59:12');
+INSERT INTO `usuarios` VALUES (60,'Administrador','PROPATH','luzidelgadodelaflor@gmail.com','$2a$10$KVbOGQfQyCdE0DFQDnAETOF52ahoIipJp3HyexmcirMbzUvkdp97S','ADMIN','ACTIVO','2026-10-21 06:53:32'),(235,'EstudianteTest','Exposicion','estudiante.test99@upn.pe','$2a$10$zJu5TMtmU8Ywbx7D79TNWeWFyknNXK6ss7xuRanlXNUFKZ4ZKtLTS','ESTUDIANTE','ACTIVO','2026-10-22 00:22:27'),(236,'Hugo','Vega','N00377791@upn.pe','$2a$10$bukdPNL6dCEmPRXXKtv4puZAGk4ddBgjZYM0frSD9hr/eBlcmQpcS','ESTUDIANTE','ACTIVO','2026-10-22 00:46:44'),(237,'Rosalinda','Papuico','Corp@INCLUCITA.COM','$2a$10$Xxuka1zbAnz0FWrq7GnDKOCdYd1KurkDl5KTBgvKl2jN.N/jiA6y.','EMPRESA','ACTIVO','2026-10-22 00:53:06'),(238,'Maria','Mesas','SAS@Ingenieros.com','$2a$10$I6IXSujFma6G4UuL8Gl4P.noZ7atzoUjEpsxUsCsauCznPW4e7Q5S','EMPRESA','ACTIVO','2026-10-22 01:20:22'),(374,'Jose','Mendoza','rafael@gmail.com','$2a$10$tTvvqzRDeVMGT.vy1bgd8Opk42NP6XxU.8l00eJuxyzlKLdOp6eGa','ESTUDIANTE','ACTIVO','2026-10-22 06:25:52'),(375,'Rafa','Rosales','Tito@Credi.com','$2a$10$KP62R9polcTwdfpZ4lmdveANK58xec4RRLkzV7ONFKwcVXtTGueum','EMPRESA','ACTIVO','2026-10-22 06:34:12'),(376,'josue','Mendoza','Peru@gmail.com','$2a$10$YIDOTNm6Qr3bv4smgX58v.UyjdMWTLaB/nxiMU6OtKdfgkzNnOYm2','ESTUDIANTE','ACTIVO','2026-10-22 18:55:50'),(377,'Hugo','rosales','Rosales@gmail.com','$2a$10$LyAtZ0c7nDShogxehAmos.f.VhmSssk/72c5Cgav4ZbtLKvYRvjH6','ESTUDIANTE','ACTIVO','2026-10-22 20:59:42'),(391,'Carlos','Perez Gomez','carlos.test.fase5@upn.pe','$2a$10$4YbjQEm2DJgUGbd76VvEC.9m7od5EO0kigaPSdZrMUo8N/8GGVvWi','ESTUDIANTE','ACTIVO','2026-10-23 00:12:33'),(392,'Rodrigo','Alvarez','contacto.fase5@innovatech.pe','$2a$10$8ATclb.i3wqPVexPmZCoNuukLqrLK4Fssm1JdYMCRrkxseoVLBTx.','EMPRESA','ACTIVO','2026-10-23 00:20:20'),(398,'Carlos','Mendoza Vega','est.web.1792722959@upn.pe','$2a$10$LmxrkzdziD8S0klNQYfKye/CYGwhR39ojhoW2a0nbl0pBZgByovsi','ESTUDIANTE','ACTIVO','2026-10-23 02:35:59'),(399,'Maria','Lopez','emp.1792723019@cloudtech.pe','$2a$10$o58VqKGGU/BUIso0HbTbhORuTrcHOYND05LA6MZocuXyk0AFuQiqq','EMPRESA','ACTIVO','2026-10-23 02:36:59'),(405,'Test Alumno Web','Gomez','alumno.web.1792724293@propath.com','$2a$10$VJ4ugqTNbAiqCxo3gY4.Rujc5WYHOS85CUKd2RPs7eKGfNlJl6xPS','ESTUDIANTE','ACTIVO','2026-10-23 02:58:13'),(486,'Rafael','Rosales','rosalespapuicorafa@gmail.com','$2a$10$sIkwZXXirPLGQmrdvRyQ0emjoiJfzvLXNBNQ8qMyU8nNE.fNV2Qua','ESTUDIANTE','ACTIVO','2026-11-12 05:30:42'),(487,'Maria','rasfa','perucorp0@gmail.com','$2a$10$LeVZml9qc1.nt/z2uVWiTu3ywjRrKkTSa4025dqjFlxR64H1nSKRW','EMPRESA','ACTIVO','2026-11-12 06:19:50'),(488,'rafa','rosales','gptplus139@gmail.com','$2a$10$4kx8VT1DTTL02o86xEGJ/.kdtEOVrTzJn4LHmyXBQcFDjeFNUCPmi','ESTUDIANTE','ACTIVO','2026-11-12 18:24:27'),(491,'Xlafo','Multains','rafitorosalespapuico99@gmail.com','$2a$10$Syj99LORPDTdql7XQXcyZONBBv5W3N5jD/YNUvDeqeUFkM4m381cq','ESTUDIANTE','ACTIVO','2026-11-28 23:59:12'),(492,'Luz','Delgado de la flor','luzdelgadodelaflor7@gmail.com','$2a$10$lkM3vPjltsm2TV5SRL92.eOL.4jvEEnC1hM/xKVmyWsiCBdRY/tPG','ESTUDIANTE','ACTIVO','2026-12-02 00:55:08');
 /*!40000 ALTER TABLE `usuarios` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Dumping events for database 'propath_db'
---
-
---
--- Dumping routines for database 'propath_db'
---
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -589,4 +664,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-01  5:42:37
+-- Dump completed on 2026-12-01 22:48:47
