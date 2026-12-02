@@ -3976,3 +3976,74 @@ button.btn-hero-primary {
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
+
+/* Pulido visual UPN: Barra de estadísticas, Tarjeta CTA y Footer */
+.landing-stats-section {
+  background: radial-gradient(circle at 85% 50%, rgba(253, 186, 48, 0.14) 0%, transparent 45%),
+              #111827 !important;
+  border-top: 3px solid #FDBA30 !important;
+  border-bottom: 1px solid rgba(253, 186, 48, 0.22) !important;
+}
+
+.landing-stats-section .stat-counter-number {
+  color: #FDBA30 !important;
+  font-weight: 800 !important;
+}
+
+.landing-stats-section .stat-counter-label {
+  color: #E5E7EB !important;
+  font-weight: 500 !important;
+}
+
+.cta-box {
+  background: linear-gradient(135deg, #FDBA30 0%, #F59E0B 100%) !important;
+  color: #111827 !important;
+  box-shadow: 0 18px 38px rgba(253, 186, 48, 0.30) !important;
+  border: 1px solid #FDE19A !important;
+}
+
+.cta-box .cta-title {
+  color: #111827 !important;
+  font-weight: 800 !important;
+}
+
+.cta-box .cta-subtitle {
+  color: #1F2937 !important;
+  font-weight: 500 !important;
+}
+
+.cta-box .btn-cta-primary {
+  background: #111827 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #111827 !important;
+  font-weight: 700 !important;
+  padding: 12px 28px !important;
+  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.25) !important;
+}
+
+.cta-box .btn-cta-primary:hover {
+  background: #1F2937 !important;
+  color: #FDBA30 !important;
+  transform: translateY(-2px);
+}
+
+.landing-footer {
+  background: #111827 !important;
+  border-top: 3px solid #FDBA30 !important;
+  color: #E5E7EB !important;
+}
+
+.landing-footer p,
+.landing-footer .text-secondary {
+  color: #D1D5DB !important;
+}
+
+.landing-footer .footer-link {
+  color: #E5E7EB !important;
+  font-weight: 500 !important;
+  transition: color 0.2s ease;
+}
+
+.landing-footer .footer-link:hover {
+  color: #FDBA30 !important;
+}
