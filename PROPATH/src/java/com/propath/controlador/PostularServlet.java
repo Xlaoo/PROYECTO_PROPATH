@@ -433,6 +433,10 @@ public class PostularServlet extends HttpServlet {
         int idGenerado = postulacionDAO.registrarConRespuestas(idEstudiante, idOferta, respuestasList);
 
         if (idGenerado > 0) {
+            com.propath.dao.HistorialActividadDAO.registrar(
+                    usuario.getId(), "ESTUDIANTE", "POSTULACIONES", "POSTULAR_OFERTA",
+                    "Postuló a la oferta #" + idOferta + ": " + oferta.getTitulo(),
+                    request.getRemoteAddr());
             redirectDashboard(request, response, "exito", "postulacion", "postulaciones");
         } else if (idGenerado == -2) {
             redirectDashboard(request, response, "error", "Ya existe una postulación tuya registrada para esta oferta.", "ofertas");

@@ -60,14 +60,48 @@ public class CatalogoDAO {
         return lista;
     }
 
+    public boolean existeUniversidadPorNombre(String nombre, int excluirId) {
+        if (nombre == null || nombre.trim().isEmpty()) return false;
+        String sql = "SELECT 1 FROM catalogo_universidades WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(?)) AND id_universidad <> ? LIMIT 1";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, nombre.trim());
+            ps.setInt(2, excluirId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
     public boolean guardarUniversidad(String nombre, String siglas, String tipo) {
         if (nombre == null || nombre.trim().isEmpty()) return false;
+        if (existeUniversidadPorNombre(nombre, 0)) return false;
         String sql = "INSERT INTO catalogo_universidades (nombre, siglas, tipo, estado) VALUES (?, ?, ?, 'ACTIVO')";
         try (Connection conn = ConexionBD.getConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, nombre.trim());
-            ps.setString(2, siglas != null ? siglas.trim().toUpperCase() : null);
+            ps.setString(2, (siglas != null && !siglas.trim().isEmpty()) ? siglas.trim().toUpperCase() : null);
             ps.setString(3, ("PUBLICA".equalsIgnoreCase(tipo) ? "PUBLICA" : "PRIVADA"));
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean actualizarUniversidad(int id, String nombre, String siglas, String tipo) {
+        if (id <= 0 || nombre == null || nombre.trim().isEmpty()) return false;
+        if (existeUniversidadPorNombre(nombre, id)) return false;
+        String sql = "UPDATE catalogo_universidades SET nombre = ?, siglas = ?, tipo = ? WHERE id_universidad = ?";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, nombre.trim());
+            ps.setString(2, (siglas != null && !siglas.trim().isEmpty()) ? siglas.trim().toUpperCase() : null);
+            ps.setString(3, ("PUBLICA".equalsIgnoreCase(tipo) ? "PUBLICA" : "PRIVADA"));
+            ps.setInt(4, id);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -133,13 +167,46 @@ public class CatalogoDAO {
         return lista;
     }
 
+    public boolean existeCarreraPorNombre(String nombre, int excluirId) {
+        if (nombre == null || nombre.trim().isEmpty()) return false;
+        String sql = "SELECT 1 FROM catalogo_carreras WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(?)) AND id_carrera <> ? LIMIT 1";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, nombre.trim());
+            ps.setInt(2, excluirId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
     public boolean guardarCarrera(String nombre, String area) {
         if (nombre == null || nombre.trim().isEmpty()) return false;
+        if (existeCarreraPorNombre(nombre, 0)) return false;
         String sql = "INSERT INTO catalogo_carreras (nombre, area, estado) VALUES (?, ?, 'ACTIVO')";
         try (Connection conn = ConexionBD.getConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, nombre.trim());
             ps.setString(2, (area != null && !area.trim().isEmpty()) ? area.trim() : "General");
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean actualizarCarrera(int id, String nombre, String area) {
+        if (id <= 0 || nombre == null || nombre.trim().isEmpty()) return false;
+        if (existeCarreraPorNombre(nombre, id)) return false;
+        String sql = "UPDATE catalogo_carreras SET nombre = ?, area = ? WHERE id_carrera = ?";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, nombre.trim());
+            ps.setString(2, (area != null && !area.trim().isEmpty()) ? area.trim() : "General");
+            ps.setInt(3, id);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();

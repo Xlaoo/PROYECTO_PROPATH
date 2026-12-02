@@ -42,7 +42,7 @@ public class BackendCliente {
             String universidad, String carrera, int ciclo, String telefono) {
         UsuarioDAO usuarioDAO = new UsuarioDAO();
         if (usuarioDAO.obtenerPorCorreo(correo.trim()) != null) {
-            return "El correo electrÃ³nico ya se encuentra registrado.";
+            return "El correo electrónico ya se encuentra registrado.";
         }
 
         Estudiante est = new Estudiante();
@@ -64,7 +64,7 @@ public class BackendCliente {
         EmpresaDAO empresaDAO = new EmpresaDAO();
 
         if (usuarioDAO.obtenerPorCorreo(correo.trim()) != null) {
-            return "El correo electrÃ³nico ya se encuentra registrado.";
+            return "El correo electrónico ya se encuentra registrado.";
         }
         if (empresaDAO.obtenerPorRuc(ruc.trim()) != null) {
             return "El RUC ya se encuentra registrado por otra empresa.";
@@ -301,19 +301,19 @@ public class BackendCliente {
         }
         PostulacionDAO dao = new PostulacionDAO();
         if (dao.existePostulacion(idEstudiante, idOferta)) {
-            return "Ya te has postulado a esta oferta de prÃ¡cticas.";
+            return "Ya te has postulado a esta oferta de prácticas.";
         }
         Postulacion post = new Postulacion();
         post.setIdEstudiante(idEstudiante);
         post.setIdOferta(idOferta);
         post.setEstado("POSTULADO");
         int idPost = dao.crearConRespuestas(post, respuestas);
-        return idPost > 0 ? null : "Error al registrar la postulaciÃ³n.";
+        return idPost > 0 ? null : "Error al registrar la postulación.";
     }
 
     public static String actualizarRespuestasPostulacion(int idPostulacion, int idEstudiante, String[] respuestas) {
         boolean ok = new PostulacionDAO().guardarRespuestas(idPostulacion, respuestas);
-        return ok ? null : "Error al actualizar las respuestas de la postulaciÃ³n.";
+        return ok ? null : "Error al actualizar las respuestas de la postulación.";
     }
 
     public static String publicarOferta(int idEmpresa, String titulo, String descripcion, String requisitos,
@@ -331,7 +331,7 @@ public class BackendCliente {
         o.setRemuneracion(remuneracion);
         o.setEstado("ACTIVA");
         int id = new OfertaPracticaDAO().crear(o);
-        return id > 0 ? null : "Error al publicar la oferta de prÃ¡cticas.";
+        return id > 0 ? null : "Error al publicar la oferta de prácticas.";
     }
 
     public static String crearUsuario(String nombre, String correo, String contrasena, String rol, String estado) {

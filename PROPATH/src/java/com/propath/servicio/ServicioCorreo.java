@@ -335,6 +335,266 @@ public final class ServicioCorreo {
     }
 
     // =========================================================================
+    // 4.1. NOTIFICACIONES ASÍNCRONAS DEL FLUJO DE SELECCIÓN Y APROBACIONES
+    // =========================================================================
+    private static void ejecutarAsincrono(Runnable tarea) {
+        if (!isConfigurado()) {
+            return;
+        }
+        Thread t = new Thread(() -> {
+            try {
+                tarea.run();
+            } catch (Exception e) {
+                System.err.println("[ServicioCorreo] Error en notificación asíncrona: " + e.getMessage());
+            }
+        }, "propath-mail-async");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    public static void notificarEstadoPostulacionAsync(String destinatario, String nombreEstudiante,
+            String tituloOferta, String empresa, String nuevoEstado, String motivoRechazo) {
+        if (destinatario == null || destinatario.isBlank() || nuevoEstado == null) {
+            return;
+        }
+        String estadoNorm = nuevoEstado.trim().toUpperCase();
+        if (!"SELECCIONADO".equals(estadoNorm) && !"NO_SELECCIONADO".equals(estadoNorm)) {
+            return;
+        }
+        ejecutarAsincrono(() -> {
+            try {
+                String saludo = (nombreEstudiante != null && !nombreEstudiante.isBlank())
+                        ? "Hola " + escaparHtml(nombreEstudiante.trim())
+                        : "Estimado(a) postulante";
+                String ofertaEsc = escaparHtml(tituloOferta != null ? tituloOferta : "Oferta de prácticas");
+                String empEsc = escaparHtml(empresa != null ? empresa : "Empresa reclutadora");
+                boolean seleccionado = "SELECCIONADO".equals(estadoNorm);
+                String asunto = seleccionado
+                        ? "¡Felicidades! Fuiste seleccionado en " + (tituloOferta != null ? tituloOferta : "ProPath")
+                        : "Actualización de tu postulación - " + (tituloOferta != null ? tituloOferta : "ProPath");
+                String colorBorde = seleccionado ? "#16A34A" : "#DC2626";
+                String bgCaja = seleccionado ? "#F0FDF4" : "#FEF2F2";
+                String tituloEstado = seleccionado ? "Postulación Seleccionada" : "Postulación No Seleccionada";
+                String detalle = seleccionado
+                        ? "La empresa <strong>" + empEsc + "</strong> ha actualizado tu postulación para <strong>" + ofertaEsc
+                                + "</strong> al estado <strong>SELECCIONADO</strong>. Ingresa a tu portal para revisar novedades o citas de entrevista."
+                        : "La empresa <strong>" + empEsc + "</strong> ha finalizado la revisión de tu postulación para <strong>" + ofertaEsc
+                                + "</strong> con estado <strong>NO SELECCIONADO</strong>."
+                                + (motivoRechazo != null && !motivoRechazo.isBlank()
+                                        ? "<br><br><strong>Motivo indicado:</strong> " + escaparHtml(motivoRechazo.trim())
+                                        : "");
+
+                String textoPlano = "ProPath - Portal de Prácticas y Empleo\n\n"
+                        + saludo + ",\n\n"
+                        + "Tu postulación para \"" + (tituloOferta != null ? tituloOferta : "Oferta") + "\" en "
+                        + (empresa != null ? empresa : "la empresa") + " cambió a: " + estadoNorm + ".\n"
+                        + (!seleccionado && motivoRechazo != null && !motivoRechazo.isBlank()
+                                ? "Motivo: " + motivoRechazo.trim() + "\n"
+                                : "")
+                        + "\nRevisa el detalle en: " + appUrl + "/login.jsp\n\n"
+                        + "© 2026 ProPath. Todos los derechos reservados.";
+
+                String cuerpoHtml = "<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'></head>"
+                        + "<body style='margin:0;padding:20px;background-color:#F5F7FB;font-family:Arial,sans-serif;color:#17243B;'>"
+                        + "<table align='center' border='0' cellpadding='0' cellspacing='0' width='100%' style='max-width:600px;background:#ffffff;border-radius:12px;border:1px solid #DCE4EF;overflow:hidden;'>"
+                        + "  <tr><td style='background:#102448;padding:24px 30px;text-align:center;border-bottom:3px solid #2563EB;'>"
+                        + "    <h1 style='margin:0;color:#FFFFFF;font-size:24px;font-weight:bold;letter-spacing:1px;'>PROPATH</h1>"
+                        + "    <p style='margin:4px 0 0;color:#0891B2;font-size:13px;font-weight:600;'>ACTUALIZACIÓN DE POSTULACIÓN</p>"
+                        + "  </td></tr>"
+                        + "  <tr><td style='padding:30px;'>"
+                        + "    <div style='background:" + bgCaja + ";border-left:4px solid " + colorBorde + ";padding:12px 16px;border-radius:4px;margin-bottom:20px;'>"
+                        + "      <strong style='color:" + colorBorde + ";font-size:15px;'>" + tituloEstado + "</strong>"
+                        + "    </div>"
+                        + "    <p style='font-size:15px;line-height:1.6;margin:0 0 15px;'>" + saludo + ",</p>"
+                        + "    <p style='font-size:14px;line-height:1.6;margin:0 0 20px;color:#334155;'>" + detalle + "</p>"
+                        + "    <p style='text-align:center;margin:25px 0 10px;'><a href='" + appUrl
+                        + "/login.jsp' style='display:inline-block;background:#2563EB;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 24px;border-radius:6px;'>Ver mi portal ProPath</a></p>"
+                        + "  </td></tr>"
+                        + "  <tr><td style='background:#F8FAFC;padding:18px 30px;text-align:center;border-top:1px solid #EEF2F6;font-size:12px;color:#94A3B8;'>"
+                        + "    <p style='margin:0;'>&copy; 2026 ProPath. Todos los derechos reservados.</p>"
+                        + "  </td></tr>"
+                        + "</table></body></html>";
+
+                enviarCorreoMultipart(destinatario, asunto, textoPlano, cuerpoHtml);
+            } catch (Exception e) {
+                System.err.println("[ServicioCorreo] Error notificando estado de postulación: " + e.getMessage());
+            }
+        });
+    }
+
+    public static void notificarEntrevistaAsync(String destinatario, String nombreEstudiante,
+            String tituloOferta, String empresa, String fecha, String hora, String modalidad,
+            String lugarEnlace, boolean esActualizacion) {
+        if (destinatario == null || destinatario.isBlank()) {
+            return;
+        }
+        ejecutarAsincrono(() -> {
+            try {
+                String saludo = (nombreEstudiante != null && !nombreEstudiante.isBlank())
+                        ? "Hola " + escaparHtml(nombreEstudiante.trim())
+                        : "Estimado(a) postulante";
+                String accionTxt = esActualizacion ? "Reprogramación de entrevista" : "Nueva entrevista programada";
+                String asunto = accionTxt + " - " + (tituloOferta != null ? tituloOferta : "ProPath");
+
+                String textoPlano = "ProPath - Portal de Prácticas y Empleo\n\n"
+                        + saludo + ",\n\n"
+                        + accionTxt + " con " + (empresa != null ? empresa : "la empresa")
+                        + " para la oferta \"" + (tituloOferta != null ? tituloOferta : "Prácticas") + "\".\n"
+                        + "Fecha: " + (fecha != null ? fecha : "-") + "\n"
+                        + "Hora: " + (hora != null ? hora : "-") + "\n"
+                        + "Modalidad: " + (modalidad != null ? modalidad : "-") + "\n"
+                        + "Lugar / Enlace: " + (lugarEnlace != null ? lugarEnlace : "-") + "\n\n"
+                        + "Ingresa a tu portal en: " + appUrl + "/login.jsp\n\n"
+                        + "© 2026 ProPath. Todos los derechos reservados.";
+
+                String cuerpoHtml = "<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'></head>"
+                        + "<body style='margin:0;padding:20px;background-color:#F5F7FB;font-family:Arial,sans-serif;color:#17243B;'>"
+                        + "<table align='center' border='0' cellpadding='0' cellspacing='0' width='100%' style='max-width:600px;background:#ffffff;border-radius:12px;border:1px solid #DCE4EF;overflow:hidden;'>"
+                        + "  <tr><td style='background:#102448;padding:24px 30px;text-align:center;border-bottom:3px solid #2563EB;'>"
+                        + "    <h1 style='margin:0;color:#FFFFFF;font-size:24px;font-weight:bold;letter-spacing:1px;'>PROPATH</h1>"
+                        + "    <p style='margin:4px 0 0;color:#0891B2;font-size:13px;font-weight:600;'>CITA DE ENTREVISTA</p>"
+                        + "  </td></tr>"
+                        + "  <tr><td style='padding:30px;'>"
+                        + "    <div style='background:#EFF6FF;border-left:4px solid #2563EB;padding:12px 16px;border-radius:4px;margin-bottom:20px;'>"
+                        + "      <strong style='color:#1D4ED8;font-size:15px;'>" + accionTxt + "</strong>"
+                        + "    </div>"
+                        + "    <p style='font-size:15px;line-height:1.6;margin:0 0 15px;'>" + saludo + ",</p>"
+                        + "    <p style='font-size:14px;line-height:1.6;margin:0 0 15px;color:#334155;'>La empresa <strong>"
+                        + escaparHtml(empresa != null ? empresa : "Empresa") + "</strong> ha "
+                        + (esActualizacion ? "actualizado" : "programado") + " tu entrevista para <strong>"
+                        + escaparHtml(tituloOferta != null ? tituloOferta : "Prácticas") + "</strong>:</p>"
+                        + "    <div style='background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:16px;margin:16px 0;font-size:14px;line-height:1.8;'>"
+                        + "      <strong>Fecha:</strong> " + escaparHtml(fecha != null ? fecha : "-") + "<br>"
+                        + "      <strong>Hora:</strong> " + escaparHtml(hora != null ? hora : "-") + "<br>"
+                        + "      <strong>Modalidad:</strong> " + escaparHtml(modalidad != null ? modalidad : "-") + "<br>"
+                        + "      <strong>Lugar / Enlace:</strong> " + escaparHtml(lugarEnlace != null ? lugarEnlace : "-")
+                        + "    </div>"
+                        + "    <p style='text-align:center;margin:25px 0 10px;'><a href='" + appUrl
+                        + "/login.jsp' style='display:inline-block;background:#2563EB;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 24px;border-radius:6px;'>Ver mis entrevistas</a></p>"
+                        + "  </td></tr>"
+                        + "  <tr><td style='background:#F8FAFC;padding:18px 30px;text-align:center;border-top:1px solid #EEF2F6;font-size:12px;color:#94A3B8;'>"
+                        + "    <p style='margin:0;'>&copy; 2026 ProPath. Todos los derechos reservados.</p>"
+                        + "  </td></tr>"
+                        + "</table></body></html>";
+
+                enviarCorreoMultipart(destinatario, asunto, textoPlano, cuerpoHtml);
+            } catch (Exception e) {
+                System.err.println("[ServicioCorreo] Error notificando entrevista: " + e.getMessage());
+            }
+        });
+    }
+
+    public static void notificarAprobacionEmpresaAsync(String destinatario, String razonSocial) {
+        if (destinatario == null || destinatario.isBlank()) {
+            return;
+        }
+        ejecutarAsincrono(() -> {
+            try {
+                String nomEmp = (razonSocial != null && !razonSocial.isBlank()) ? razonSocial.trim() : "Empresa";
+                String asunto = "¡Tu empresa fue aprobada en ProPath!";
+                String textoPlano = "ProPath - Portal de Prácticas y Empleo\n\n"
+                        + "Hola " + nomEmp + ",\n\n"
+                        + "Tu cuenta corporativa ha sido aprobada por el administrador de ProPath.\n"
+                        + "Ya puedes iniciar sesión y publicar ofertas de prácticas en: " + appUrl + "/login.jsp\n\n"
+                        + "© 2026 ProPath. Todos los derechos reservados.";
+
+                String cuerpoHtml = "<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'></head>"
+                        + "<body style='margin:0;padding:20px;background-color:#F5F7FB;font-family:Arial,sans-serif;color:#17243B;'>"
+                        + "<table align='center' border='0' cellpadding='0' cellspacing='0' width='100%' style='max-width:600px;background:#ffffff;border-radius:12px;border:1px solid #DCE4EF;overflow:hidden;'>"
+                        + "  <tr><td style='background:#102448;padding:24px 30px;text-align:center;border-bottom:3px solid #2563EB;'>"
+                        + "    <h1 style='margin:0;color:#FFFFFF;font-size:24px;font-weight:bold;letter-spacing:1px;'>PROPATH</h1>"
+                        + "    <p style='margin:4px 0 0;color:#0891B2;font-size:13px;font-weight:600;'>CUENTA CORPORATIVA APROBADA</p>"
+                        + "  </td></tr>"
+                        + "  <tr><td style='padding:30px;'>"
+                        + "    <div style='background:#F0FDF4;border-left:4px solid #16A34A;padding:12px 16px;border-radius:4px;margin-bottom:20px;'>"
+                        + "      <strong style='color:#16A34A;font-size:15px;'>¡Empresa Aprobada!</strong>"
+                        + "    </div>"
+                        + "    <p style='font-size:15px;line-height:1.6;margin:0 0 15px;'>Hola <strong>" + escaparHtml(nomEmp) + "</strong>,</p>"
+                        + "    <p style='font-size:14px;line-height:1.6;margin:0 0 20px;color:#334155;'>Tu perfil corporativo ha sido verificado y aprobado. Ya puedes publicar ofertas de prácticas y revisar postulantes en la plataforma.</p>"
+                        + "    <p style='text-align:center;margin:25px 0 10px;'><a href='" + appUrl
+                        + "/login.jsp' style='display:inline-block;background:#2563EB;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 24px;border-radius:6px;'>Ingresar al Portal Empresa</a></p>"
+                        + "  </td></tr>"
+                        + "  <tr><td style='background:#F8FAFC;padding:18px 30px;text-align:center;border-top:1px solid #EEF2F6;font-size:12px;color:#94A3B8;'>"
+                        + "    <p style='margin:0;'>&copy; 2026 ProPath. Todos los derechos reservados.</p>"
+                        + "  </td></tr>"
+                        + "</table></body></html>";
+
+                enviarCorreoMultipart(destinatario, asunto, textoPlano, cuerpoHtml);
+            } catch (Exception e) {
+                System.err.println("[ServicioCorreo] Error notificando aprobación de empresa: " + e.getMessage());
+            }
+        });
+    }
+
+    // =========================================================================
+    // 4.2. MEJORA 9: Envío de nuevas ofertas de prácticas por correo
+    // =========================================================================
+    public static void notificarNuevaOfertaAsync(java.util.List<com.propath.modelo.Estudiante> destinatarios,
+            String tituloOferta, String empresa, String carrera, String modalidad,
+            String remuneracion, String ubicacion) {
+        if (destinatarios == null || destinatarios.isEmpty() || !isConfigurado()) {
+            return;
+        }
+        ejecutarAsincrono(() -> {
+            String tituloEsc = escaparHtml(tituloOferta != null ? tituloOferta : "Nueva oferta de prácticas");
+            String empEsc = escaparHtml(empresa != null ? empresa : "Empresa aliada");
+            String carEsc = escaparHtml(carrera != null ? carrera : "Todas las carreras");
+            String modEsc = escaparHtml(modalidad != null ? modalidad : "PRESENCIAL");
+            String remEsc = escaparHtml(remuneracion != null && !remuneracion.isBlank() ? remuneracion : "A convenir");
+            String ubiEsc = escaparHtml(ubicacion != null && !ubicacion.isBlank() ? ubicacion : "Perú");
+            String asunto = "Nueva oportunidad de prácticas para tu carrera: " + (tituloOferta != null ? tituloOferta : "ProPath");
+
+            for (com.propath.modelo.Estudiante est : destinatarios) {
+                if (est == null || est.getCorreo() == null || est.getCorreo().isBlank()) continue;
+                try {
+                    String saludo = (est.getNombre() != null && !est.getNombre().isBlank())
+                            ? "Hola " + escaparHtml(est.getNombre().trim())
+                            : "Hola estudiante";
+                    String textoPlano = "ProPath - Nuevas Oportunidades de Prácticas\n\n"
+                            + saludo + ",\n\n"
+                            + "Se ha publicado una nueva oferta compatible con tu carrera:\n"
+                            + "Puesto: " + (tituloOferta != null ? tituloOferta : "-") + "\n"
+                            + "Empresa: " + (empresa != null ? empresa : "-") + "\n"
+                            + "Carrera(s): " + (carrera != null ? carrera : "-") + "\n"
+                            + "Modalidad: " + (modalidad != null ? modalidad : "-") + "\n"
+                            + "Remuneración: " + (remuneracion != null && !remuneracion.isBlank() ? remuneracion : "A convenir") + "\n\n"
+                            + "Postula ahora en: " + appUrl + "/login.jsp\n\n"
+                            + "© 2026 ProPath. Todos los derechos reservados.";
+
+                    String cuerpoHtml = "<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'></head>"
+                            + "<body style='margin:0;padding:20px;background-color:#F5F7FB;font-family:Arial,sans-serif;color:#17243B;'>"
+                            + "<table align='center' border='0' cellpadding='0' cellspacing='0' width='100%' style='max-width:600px;background:#ffffff;border-radius:12px;border:1px solid #DCE4EF;overflow:hidden;'>"
+                            + "  <tr><td style='background:#102448;padding:24px 30px;text-align:center;border-bottom:3px solid #2563EB;'>"
+                            + "    <h1 style='margin:0;color:#FFFFFF;font-size:24px;font-weight:bold;letter-spacing:1px;'>PROPATH</h1>"
+                            + "    <p style='margin:4px 0 0;color:#0891B2;font-size:13px;font-weight:600;'>NUEVA OFERTA PARA TU CARRERA</p>"
+                            + "  </td></tr>"
+                            + "  <tr><td style='padding:30px;'>"
+                            + "    <p style='font-size:15px;line-height:1.6;margin:0 0 12px;'>" + saludo + ",</p>"
+                            + "    <p style='font-size:14px;line-height:1.6;margin:0 0 16px;color:#334155;'>Hay una nueva oportunidad de prácticas compatible con tu perfil profesional:</p>"
+                            + "    <div style='background:#F8FAFC;border:1px solid #E2E8F0;border-left:4px solid #2563EB;border-radius:8px;padding:16px;margin:16px 0;font-size:14px;line-height:1.8;'>"
+                            + "      <strong style='font-size:16px;color:#0F172A;'>" + tituloEsc + "</strong><br>"
+                            + "      <strong>Empresa:</strong> " + empEsc + "<br>"
+                            + "      <strong>Carrera(s):</strong> " + carEsc + "<br>"
+                            + "      <strong>Modalidad:</strong> " + modEsc + " &bull; <strong>Ubicación:</strong> " + ubiEsc + "<br>"
+                            + "      <strong>Remuneración:</strong> " + remEsc
+                            + "    </div>"
+                            + "    <p style='text-align:center;margin:25px 0 10px;'><a href='" + appUrl
+                            + "/login.jsp' style='display:inline-block;background:#2563EB;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 24px;border-radius:6px;'>Ver oferta y postular</a></p>"
+                            + "  </td></tr>"
+                            + "  <tr><td style='background:#F8FAFC;padding:18px 30px;text-align:center;border-top:1px solid #EEF2F6;font-size:12px;color:#94A3B8;'>"
+                            + "    <p style='margin:0;'>&copy; 2026 ProPath. Todos los derechos reservados.</p>"
+                            + "  </td></tr>"
+                            + "</table></body></html>";
+
+                    enviarCorreoMultipart(est.getCorreo(), asunto, textoPlano, cuerpoHtml);
+                } catch (Exception e) {
+                    System.err.println("[ServicioCorreo] Error enviando alerta de oferta a " + est.getCorreo() + ": " + e.getMessage());
+                }
+            }
+        });
+    }
+
+    // =========================================================================
     // 5. PLANTILLA: Bienvenida tras verificar y completar registro
     // =========================================================================
     public static void enviarConfirmacionRegistro(String destinatario, String nombre, String rol) throws Exception {

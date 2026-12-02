@@ -12,6 +12,7 @@ import com.propath.modelo.Administrador;
 import com.propath.modelo.Empresa;
 import com.propath.modelo.Estudiante;
 import com.propath.modelo.OfertaPractica;
+import com.propath.modelo.Postulacion;
 import com.propath.modelo.Usuario;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -103,7 +104,7 @@ public class AdminAccionServlet extends HttpServlet {
             com.propath.modelo.Postulacion p = postulacionDAO.obtenerPorId(idPostulacion);
             if (p == null) {
                 response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-                response.getWriter().write("{\"exito\":false,\"mensaje\":\"PostulaciÃ³n no encontrada.\"}");
+                response.getWriter().write("{\"exito\":false,\"mensaje\":\"Postulación no encontrada.\"}");
                 return;
             }
 
@@ -138,7 +139,7 @@ public class AdminAccionServlet extends HttpServlet {
         }
 
         response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        response.getWriter().write("{\"exito\":false,\"mensaje\":\"AcciÃ³n no reconocida.\"}");
+        response.getWriter().write("{\"exito\":false,\"mensaje\":\"Acción no reconocida.\"}");
     }
 
     @Override
@@ -150,7 +151,7 @@ public class AdminAccionServlet extends HttpServlet {
         HttpSession session = request.getSession(false);
         if (session == null || session.getAttribute("usuarioLogueado") == null) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().write("{\"exito\":false,\"mensaje\":\"SesiÃ³n no vÃ¡lida o expirada.\"}");
+            response.getWriter().write("{\"exito\":false,\"mensaje\":\"Sesión no válida o expirada.\"}");
             return;
         }
 
@@ -481,7 +482,7 @@ public class AdminAccionServlet extends HttpServlet {
             }
         } else if ("crearEmpresa".equalsIgnoreCase(accion)) {
             ok = false;
-            mensaje = "El alta administrativa de empresas no estÃ¡ permitida. Las empresas deben registrarse a travÃ©s del formulario pÃºblico.";
+            mensaje = "El alta administrativa de empresas no está permitida. Las empresas deben registrarse a través del formulario público.";
         } else if ("actualizarEstudiante".equalsIgnoreCase(accion) && id > 0) {
             String nombre = request.getParameter("nombre");
             String apellido = request.getParameter("apellido");
@@ -550,7 +551,7 @@ public class AdminAccionServlet extends HttpServlet {
 
             if (ruc != null && !ruc.trim().matches("\\d{11}")) {
                 ok = false;
-                mensaje = "El RUC debe contener exactamente 11 dÃ­gitos numÃ©ricos.";
+                mensaje = "El RUC debe contener exactamente 11 dígitos numéricos.";
             } else {
                 Empresa emp = empresaDAO.obtenerPorId(id);
                 if (emp != null) {
@@ -681,6 +682,13 @@ public class AdminAccionServlet extends HttpServlet {
             }
         } else if ("aprobarEmpresa".equalsIgnoreCase(accion) && id > 0) {
             ok = empresaDAO.actualizarEstado(id, "APROBADA");
+            if (ok) {
+                Empresa empAprob = empresaDAO.obtenerPorId(id);
+                if (empAprob != null && empAprob.getCorreo() != null && !empAprob.getCorreo().isBlank()) {
+                    com.propath.servicio.ServicioCorreo.notificarAprobacionEmpresaAsync(
+                            empAprob.getCorreo(), empAprob.getRazonSocial());
+                }
+            }
             mensaje = ok ? "Empresa aprobada exitosamente." : "No se pudo aprobar la empresa.";
         } else if ("cambiarEstadoEmpresa".equalsIgnoreCase(accion) && id > 0 && estado != null) {
             ok = empresaDAO.actualizarEstado(id, estado);
@@ -719,6 +727,18 @@ public class AdminAccionServlet extends HttpServlet {
                 mensaje = "Debe indicar el motivo cuando el estado es NO_SELECCIONADO.";
             } else {
                 ok = postulacionDAO.evaluar(id, estNorm, "NO_SELECCIONADO".equals(estNorm) ? motivo.trim() : null);
+                if (ok && ("SELECCIONADO".equals(estNorm) || "NO_SELECCIONADO".equals(estNorm))) {
+                    Postulacion pNotif = postulacionDAO.obtenerPorId(id);
+                    if (pNotif != null) {
+                        Estudiante estNotif = estudianteDAO.obtenerPorId(pNotif.getIdEstudiante());
+                        if (estNotif != null && estNotif.getCorreo() != null && !estNotif.getCorreo().isBlank()) {
+                            com.propath.servicio.ServicioCorreo.notificarEstadoPostulacionAsync(
+                                    estNotif.getCorreo(), estNotif.getNombreCompleto(),
+                                    pNotif.getOferta(), pNotif.getEmpresa(), estNorm,
+                                    "NO_SELECCIONADO".equals(estNorm) ? motivo.trim() : null);
+                        }
+                    }
+                }
                 mensaje = ok ? "Estado de postulación actualizado."
                         : "No se pudo actualizar el estado de la postulación.";
             }
@@ -727,6 +747,10 @@ public class AdminAccionServlet extends HttpServlet {
             if (emp != null) {
                 empresaDAO.actualizarEstado(id, "APROBADA");
                 ok = usuarioDAO.actualizarEstado(emp.getIdUsuario(), "ACTIVO");
+                if (ok && emp.getCorreo() != null && !emp.getCorreo().isBlank()) {
+                    com.propath.servicio.ServicioCorreo.notificarAprobacionEmpresaAsync(
+                            emp.getCorreo(), emp.getRazonSocial());
+                }
                 mensaje = ok ? "Cuenta de empresa reactivada exitosamente." : "No se pudo reactivar la cuenta.";
             } else {
                 ok = false;
@@ -736,25 +760,86 @@ public class AdminAccionServlet extends HttpServlet {
             String nombre = request.getParameter("nombre");
             String siglas = request.getParameter("siglas");
             String tipo = request.getParameter("tipo");
-            ok = new CatalogoDAO().guardarUniversidad(nombre, siglas, tipo);
-            mensaje = ok ? "Universidad agregada al catálogo exitosamente." : "Error al registrar la universidad.";
+            CatalogoDAO catalogoDAO = new CatalogoDAO();
+            if (nombre == null || nombre.trim().isEmpty()) {
+                ok = false;
+                mensaje = "El nombre de la universidad es obligatorio.";
+            } else if (catalogoDAO.existeUniversidadPorNombre(nombre, 0)) {
+                ok = false;
+                mensaje = "Ya existe una universidad registrada con ese nombre.";
+            } else {
+                ok = catalogoDAO.guardarUniversidad(nombre, siglas, tipo);
+                mensaje = ok ? "Universidad agregada al catálogo exitosamente." : "Error al registrar la universidad.";
+            }
+        } else if ("actualizarUniversidad".equalsIgnoreCase(accion) && id > 0) {
+            String nombre = request.getParameter("nombre");
+            String siglas = request.getParameter("siglas");
+            String tipo = request.getParameter("tipo");
+            CatalogoDAO catalogoDAO = new CatalogoDAO();
+            if (nombre == null || nombre.trim().isEmpty()) {
+                ok = false;
+                mensaje = "El nombre de la universidad es obligatorio.";
+            } else if (catalogoDAO.existeUniversidadPorNombre(nombre, id)) {
+                ok = false;
+                mensaje = "Ya existe otra universidad registrada con ese nombre.";
+            } else {
+                ok = catalogoDAO.actualizarUniversidad(id, nombre, siglas, tipo);
+                mensaje = ok ? "Universidad actualizada exitosamente." : "No se pudo actualizar la universidad.";
+            }
         } else if ("cambiarEstadoUniversidad".equalsIgnoreCase(accion) && id > 0) {
             ok = new CatalogoDAO().cambiarEstadoUniversidad(id, estado != null ? estado : "ACTIVO");
             mensaje = ok ? "Estado de universidad actualizado." : "Error al cambiar estado de la universidad.";
         } else if ("guardarCarrera".equalsIgnoreCase(accion)) {
             String nombre = request.getParameter("nombre");
             String area = request.getParameter("area");
-            ok = new CatalogoDAO().guardarCarrera(nombre, area);
-            mensaje = ok ? "Carrera agregada al catálogo exitosamente." : "Error al registrar la carrera.";
+            CatalogoDAO catalogoDAO = new CatalogoDAO();
+            if (nombre == null || nombre.trim().isEmpty()) {
+                ok = false;
+                mensaje = "El nombre de la carrera es obligatorio.";
+            } else if (catalogoDAO.existeCarreraPorNombre(nombre, 0)) {
+                ok = false;
+                mensaje = "Ya existe una carrera registrada con ese nombre.";
+            } else {
+                ok = catalogoDAO.guardarCarrera(nombre, area);
+                mensaje = ok ? "Carrera agregada al catálogo exitosamente." : "Error al registrar la carrera.";
+            }
+        } else if ("actualizarCarrera".equalsIgnoreCase(accion) && id > 0) {
+            String nombre = request.getParameter("nombre");
+            String area = request.getParameter("area");
+            CatalogoDAO catalogoDAO = new CatalogoDAO();
+            if (nombre == null || nombre.trim().isEmpty()) {
+                ok = false;
+                mensaje = "El nombre de la carrera es obligatorio.";
+            } else if (catalogoDAO.existeCarreraPorNombre(nombre, id)) {
+                ok = false;
+                mensaje = "Ya existe otra carrera registrada con ese nombre.";
+            } else {
+                ok = catalogoDAO.actualizarCarrera(id, nombre, area);
+                mensaje = ok ? "Carrera actualizada exitosamente." : "No se pudo actualizar la carrera.";
+            }
         } else if ("cambiarEstadoCarrera".equalsIgnoreCase(accion) && id > 0) {
             ok = new CatalogoDAO().cambiarEstadoCarrera(id, estado != null ? estado : "ACTIVO");
             mensaje = ok ? "Estado de carrera actualizado." : "Error al cambiar estado de la carrera.";
+        } else if ("resolverReporteOferta".equalsIgnoreCase(accion) && id > 0) {
+            String estReporte = request.getParameter("estado");
+            String respAdmin = request.getParameter("respuesta");
+            ok = new com.propath.dao.ReporteOfertaDAO().resolverReporte(id, estReporte, respAdmin);
+            if (ok) {
+                com.propath.dao.HistorialActividadDAO.registrar(
+                        usuarioLogueado.getId(),
+                        "ADMIN",
+                        "REPORTES",
+                        "RESOLVER_REPORTE",
+                        "Resolvió reporte #" + id + " con estado " + estReporte,
+                        request.getRemoteAddr());
+            }
+            mensaje = ok ? "Reporte de oferta actualizado exitosamente." : "No se pudo actualizar el reporte.";
         } else if ("eliminar".equalsIgnoreCase(accion) && id > 0 && recurso != null) {
             if (("usuario".equalsIgnoreCase(recurso) || "usuarios".equalsIgnoreCase(recurso))
                     && (id == 60 || id == usuarioLogueado.getId())) {
                 response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                 response.getWriter().write(
-                        "{\"exito\":false,\"prohibido\":true,\"mensaje\":\"No estÃ¡ permitido eliminar la cuenta del administrador en sesiÃ³n o principal del sistema.\"}");
+                        "{\"exito\":false,\"prohibido\":true,\"mensaje\":\"No está permitido eliminar la cuenta del administrador en sesión o principal del sistema.\"}");
                 return;
             }
             if ("usuario".equalsIgnoreCase(recurso) || "usuarios".equalsIgnoreCase(recurso)) {
@@ -765,14 +850,14 @@ public class AdminAccionServlet extends HttpServlet {
                 } else if ("ADMIN".equalsIgnoreCase(uElim.getRol())) {
                     response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                     response.getWriter().write(
-                            "{\"exito\":false,\"prohibido\":true,\"mensaje\":\"No estÃ¡ permitido eliminar cuentas de administrador del sistema.\"}");
+                            "{\"exito\":false,\"prohibido\":true,\"mensaje\":\"No está permitido eliminar cuentas de administrador del sistema.\"}");
                     return;
                 } else if ("ESTUDIANTE".equalsIgnoreCase(uElim.getRol())) {
                     Estudiante est = estudianteDAO.obtenerPorUsuarioId(id);
                     if (est != null && estudianteDAO.contarPostulaciones(est.getId()) > 0) {
                         ok = estudianteDAO.actualizarEstado(est.getId(), "INACTIVO");
                         if (ok) {
-                            mensaje = "El estudiante tiene postulaciones o registros asociados. Se desactivÃ³ su cuenta (estado INACTIVO) para preservar el historial.";
+                            mensaje = "El estudiante tiene postulaciones o registros asociados. Se desactivó su cuenta (estado INACTIVO) para preservar el historial.";
                         } else {
                             mensaje = "No se pudo desactivar la cuenta del estudiante.";
                         }
@@ -789,7 +874,7 @@ public class AdminAccionServlet extends HttpServlet {
                     if (emp != null && empresaDAO.contarOfertas(emp.getId()) > 0) {
                         ok = empresaDAO.darDeBaja(emp.getId());
                         if (ok) {
-                            mensaje = "La empresa tiene ofertas o registros asociados. Se procediÃ³ a desactivar su cuenta (estado INACTIVO) para preservar el historial.";
+                            mensaje = "La empresa tiene ofertas o registros asociados. Se procedió a desactivar su cuenta (estado INACTIVO) para preservar el historial.";
                         } else {
                             mensaje = "No se pudo desactivar la cuenta de la empresa.";
                         }
@@ -814,7 +899,7 @@ public class AdminAccionServlet extends HttpServlet {
                     if (cantOfertas > 0) {
                         ok = empresaDAO.darDeBaja(id);
                         if (ok) {
-                            mensaje = "La empresa tiene ofertas o registros asociados. Se procediÃ³ a desactivar su cuenta (estado INACTIVO) para preservar el historial.";
+                            mensaje = "La empresa tiene ofertas o registros asociados. Se procedió a desactivar su cuenta (estado INACTIVO) para preservar el historial.";
                         } else {
                             mensaje = "No se pudo desactivar la cuenta de la empresa.";
                         }
@@ -833,7 +918,7 @@ public class AdminAccionServlet extends HttpServlet {
                     if (cantPost > 0) {
                         ok = estudianteDAO.actualizarEstado(id, "INACTIVO");
                         if (ok) {
-                            mensaje = "El estudiante tiene postulaciones o registros asociados. Se desactivÃ³ su cuenta (estado INACTIVO) para preservar el historial.";
+                            mensaje = "El estudiante tiene postulaciones o registros asociados. Se desactivó su cuenta (estado INACTIVO) para preservar el historial.";
                         } else {
                             mensaje = "No se pudo desactivar la cuenta del estudiante.";
                         }
@@ -850,14 +935,14 @@ public class AdminAccionServlet extends HttpServlet {
                     mensaje = "El registro ya se encuentra inactivo.";
                 } else if (cantPost > 0) {
                     ok = ofertaDAO.actualizarEstado(id, "CERRADA");
-                    mensaje = "La oferta tiene postulaciones registradas. Se cambiÃ³ su estado a CERRADA para preservar el historial de postulantes.";
+                    mensaje = "La oferta tiene postulaciones registradas. Se cambió su estado a CERRADA para preservar el historial de postulantes.";
                 } else {
                     ok = ofertaDAO.eliminar(id);
                     mensaje = ok ? "Oferta eliminada exitosamente." : "No se pudo eliminar la oferta.";
                 }
             } else if ("postulacion".equalsIgnoreCase(recurso) || "postulaciones".equalsIgnoreCase(recurso)) {
                 ok = postulacionDAO.eliminar(id);
-                mensaje = ok ? "PostulaciÃ³n eliminada exitosamente." : "No se pudo eliminar la postulaciÃ³n.";
+                mensaje = ok ? "Postulación eliminada exitosamente." : "No se pudo eliminar la postulación.";
             } else if ("entrevista".equalsIgnoreCase(recurso) || "entrevistas".equalsIgnoreCase(recurso)) {
                 ok = entrevistaDAO.eliminar(id);
                 mensaje = ok ? "Entrevista eliminada exitosamente." : "No se pudo eliminar la entrevista.";
@@ -899,11 +984,11 @@ public class AdminAccionServlet extends HttpServlet {
     }
 
     /**
-     * Valida que el parÃ¡metro ciclo sea un entero vÃ¡lido dentro del rango de
+     * Valida que el parámetro ciclo sea un entero válido dentro del rango de
      * ciclos
-     * acadÃ©micos admitidos en los formularios de Estudiantes (ciclos 1 al 12).
-     * Devuelve el entero validado, o null si falta, estÃ¡ vacÃ­o, no es numÃ©rico o
-     * estÃ¡ fuera de rango.
+     * académicos admitidos en los formularios de Estudiantes (ciclos 1 al 12).
+     * Devuelve el entero validado, o null si falta, está vacío, no es numérico o
+     * está fuera de rango.
      */
     private Integer validarCicloEstudiante(String cicloStr) {
         if (cicloStr == null || cicloStr.trim().isEmpty()) {

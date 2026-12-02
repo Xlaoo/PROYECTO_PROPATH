@@ -426,11 +426,29 @@
                     <span class="section-tag">CONVOCATORIAS DISPONIBLES</span>
                     <h2 class="section-title">Últimas ofertas publicadas</h2>
                     <p class="section-subtitle">
-                        Explora algunas de las prácticas preprofesionales registradas en la plataforma.
+                        Explora algunas de las prácticas preprofesionales registradas en la plataforma y filtra por tu carrera.
                     </p>
                 </div>
 
-                <div class="row g-4 mt-2">
+                <%
+                    java.util.List<com.propath.modelo.Carrera> carrerasPublicasIdx = new com.propath.dao.CatalogoDAO().listarCarrerasActivas();
+                %>
+                <div class="row g-2 justify-content-center align-items-center mt-2 mb-3">
+                    <div class="col-12 col-md-5">
+                        <input type="text" id="buscarOfertaPublicaIdx" class="form-control rounded-pill px-3"
+                               placeholder="Buscar puesto, empresa o ubicación..." oninput="filtrarOfertasPublicasIdx()">
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <select id="filtroCarreraPublicaIdx" class="form-select rounded-pill px-3" onchange="filtrarOfertasPublicasIdx()">
+                            <option value="TODAS">Todas las carreras</option>
+                            <% for (com.propath.modelo.Carrera cIdx : carrerasPublicasIdx) { %>
+                            <option value="<%= com.propath.conexion.SeguridadUtil.escaparHtml(cIdx.getNombre().toLowerCase()) %>"><%= com.propath.conexion.SeguridadUtil.escaparHtml(cIdx.getNombre()) %></option>
+                            <% } %>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-4 mt-2" id="gridOfertasPublicasIdx">
                     <% if (ofertasPublicas == null || ofertasPublicas.isEmpty()) { %>
                         <div class="col-12 text-center py-5">
                             <div class="rounded-circle bg-white d-inline-flex align-items-center justify-content-center p-4 mb-3 border shadow-sm">
@@ -441,8 +459,12 @@
                         </div>
                     <% } else { 
                         for (OfertaPractica ofr : ofertasPublicas) {
+                            String carIdxTxt = ((ofr.getCarrera() != null ? ofr.getCarrera() : "") + "||" + (ofr.getCarrerasCatalogo() != null ? ofr.getCarrerasCatalogo() : "")).toLowerCase();
+                            String busqIdxTxt = ((ofr.getTitulo() != null ? ofr.getTitulo() : "") + " " + (ofr.getEmpresa() != null ? ofr.getEmpresa() : "") + " " + (ofr.getUbicacion() != null ? ofr.getUbicacion() : "") + " " + carIdxTxt).toLowerCase();
                     %>
-                        <div class="col-12 col-md-6 col-lg-6">
+                        <div class="col-12 col-md-6 col-lg-6 oferta-publica-idx-item"
+                             data-carreras="<%= com.propath.conexion.SeguridadUtil.escaparHtml(carIdxTxt) %>"
+                             data-texto="<%= com.propath.conexion.SeguridadUtil.escaparHtml(busqIdxTxt) %>">
                             <div class="opportunity-card p-4 bg-white rounded-4 border shadow-sm h-100 d-flex flex-column justify-content-between position-relative">
                                 <div>
                                     <!-- FILA 1: Estado ACTIVA / CERRADA alineado a la derecha -->
@@ -605,8 +627,20 @@
                 </div>
             </div>
         </div>
-        <script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
         <script type="module" src="${pageContext.request.contextPath}/js/script.js"></script>
+        <script>
+        function filtrarOfertasPublicasIdx() {
+            const q = (document.getElementById('buscarOfertaPublicaIdx')?.value || '').trim().toLowerCase();
+            const car = (document.getElementById('filtroCarreraPublicaIdx')?.value || 'TODAS').toLowerCase();
+            document.querySelectorAll('.oferta-publica-idx-item').forEach(el => {
+                const cCar = el.getAttribute('data-carreras') || '';
+                const cTxt = el.getAttribute('data-texto') || '';
+                const ok = (car === 'todas' || cCar.includes(car)) && (!q || cTxt.includes(q));
+                el.style.display = ok ? '' : 'none';
+            });
+        }
+        </script>
     </body>
 
     </html>

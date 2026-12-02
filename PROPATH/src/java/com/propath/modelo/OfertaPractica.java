@@ -21,6 +21,7 @@ public class OfertaPractica implements Serializable {
     private String remuneracion;
     private int totalPostulaciones;
     private int cicloConvocatoria = 1;
+    private String carrerasCatalogo;
 
     public OfertaPractica() {
     }
@@ -163,6 +164,14 @@ public class OfertaPractica implements Serializable {
 
     public void setCicloConvocatoria(int cicloConvocatoria) {
         this.cicloConvocatoria = cicloConvocatoria;
+    }
+
+    public String getCarrerasCatalogo() {
+        return carrerasCatalogo;
+    }
+
+    public void setCarrerasCatalogo(String carrerasCatalogo) {
+        this.carrerasCatalogo = carrerasCatalogo;
     }
 
 }

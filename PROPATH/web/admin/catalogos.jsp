@@ -1,4 +1,5 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@page import="com.propath.conexion.SeguridadUtil"%>
 <%@page import="com.propath.modelo.Usuario"%>
 <%@page import="com.propath.modelo.Universidad"%>
 <%@page import="com.propath.modelo.Carrera"%>
@@ -12,9 +13,15 @@
     }
     request.setAttribute("activePage", "catalogos");
 
-    CatalogoDAO catalogoDAO = new CatalogoDAO();
-    List<Universidad> universidades = catalogoDAO.listarTodasUniversidades();
-    List<Carrera> carreras = catalogoDAO.listarTodasCarreras();
+    @SuppressWarnings("unchecked")
+    List<Universidad> universidades = (List<Universidad>) request.getAttribute("universidades");
+    @SuppressWarnings("unchecked")
+    List<Carrera> carreras = (List<Carrera>) request.getAttribute("carreras");
+    if (universidades == null || carreras == null) {
+        CatalogoDAO catalogoDAO = new CatalogoDAO();
+        if (universidades == null) universidades = catalogoDAO.listarTodasUniversidades();
+        if (carreras == null) carreras = catalogoDAO.listarTodasCarreras();
+    }
 %>
 <!DOCTYPE html>
 <html lang="es" data-bs-theme="light">
@@ -25,7 +32,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css">
 </head>
@@ -78,37 +85,52 @@
                                             <th style="width: 120px;">Siglas</th>
                                             <th style="width: 140px;">Tipo</th>
                                             <th style="width: 130px;">Estado</th>
-                                            <th class="text-end pe-3" style="width: 140px;">Acciones</th>
+                                            <th class="text-end pe-3" style="width: 210px;">Acciones</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <% for (Universidad u : universidades) { %>
+                                        <% for (Universidad u : universidades) {
+                                            String uniNomEsc = SeguridadUtil.escaparHtml(u.getNombre());
+                                            String uniSigEsc = SeguridadUtil.escaparHtml(u.getSiglas());
+                                            String uniTipoEsc = SeguridadUtil.escaparHtml(u.getTipo());
+                                            String uniEstEsc = SeguridadUtil.escaparHtml(u.getEstado());
+                                        %>
                                         <tr>
                                             <td class="ps-3 fw-semibold text-muted">#<%= u.getId() %></td>
-                                            <td class="fw-bold text-dark"><%= u.getNombre() %></td>
-                                            <td><span class="badge bg-light text-dark border"><%= u.getSiglas() != null ? u.getSiglas() : "—" %></span></td>
+                                            <td class="fw-bold text-dark"><%= uniNomEsc %></td>
+                                            <td><span class="badge bg-light text-dark border"><%= !uniSigEsc.isEmpty() ? uniSigEsc : "—" %></span></td>
                                             <td>
                                                 <span class="badge <%= "PUBLICA".equalsIgnoreCase(u.getTipo()) ? "bg-info-subtle text-info border border-info-subtle" : "bg-primary-subtle text-primary border border-primary-subtle" %> rounded-pill">
-                                                    <%= u.getTipo() %>
+                                                    <%= uniTipoEsc %>
                                                 </span>
                                             </td>
                                             <td>
                                                 <span class="badge-status <%= "ACTIVO".equalsIgnoreCase(u.getEstado()) ? "badge-activo" : "badge-inactivo" %>">
-                                                    <%= u.getEstado() %>
+                                                    <%= uniEstEsc %>
                                                 </span>
                                             </td>
                                             <td class="text-end pe-3">
-                                                <% if ("ACTIVO".equalsIgnoreCase(u.getEstado())) { %>
-                                                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1"
-                                                        onclick="cambiarEstadoUniversidad(<%= u.getId() %>, 'INACTIVO')">
-                                                    <i class="bi bi-slash-circle me-1"></i>Desactivar
-                                                </button>
-                                                <% } else { %>
-                                                <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2 py-1"
-                                                        onclick="cambiarEstadoUniversidad(<%= u.getId() %>, 'ACTIVO')">
-                                                    <i class="bi bi-check-circle me-1"></i>Activar
-                                                </button>
-                                                <% } %>
+                                                <div class="d-inline-flex gap-1">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1"
+                                                            data-id="<%= u.getId() %>"
+                                                            data-nombre="<%= uniNomEsc %>"
+                                                            data-siglas="<%= uniSigEsc %>"
+                                                            data-tipo="<%= uniTipoEsc %>"
+                                                            onclick="abrirEditarUniversidad(this)" title="Editar universidad">
+                                                        <i class="bi bi-pencil-fill"></i>
+                                                    </button>
+                                                    <% if ("ACTIVO".equalsIgnoreCase(u.getEstado())) { %>
+                                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1"
+                                                            onclick="cambiarEstadoUniversidad(<%= u.getId() %>, 'INACTIVO')">
+                                                        <i class="bi bi-slash-circle me-1"></i>Desactivar
+                                                    </button>
+                                                    <% } else { %>
+                                                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2 py-1"
+                                                            onclick="cambiarEstadoUniversidad(<%= u.getId() %>, 'ACTIVO')">
+                                                        <i class="bi bi-check-circle me-1"></i>Activar
+                                                    </button>
+                                                    <% } %>
+                                                </div>
                                             </td>
                                         </tr>
                                         <% } %>
@@ -137,32 +159,45 @@
                                             <th>Nombre de la Carrera Profesional</th>
                                             <th style="width: 180px;">Área Académica</th>
                                             <th style="width: 130px;">Estado</th>
-                                            <th class="text-end pe-3" style="width: 140px;">Acciones</th>
+                                            <th class="text-end pe-3" style="width: 210px;">Acciones</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <% for (Carrera c : carreras) { %>
+                                        <% for (Carrera c : carreras) {
+                                            String carNomEsc = SeguridadUtil.escaparHtml(c.getNombre());
+                                            String carAreaEsc = SeguridadUtil.escaparHtml(c.getArea() != null ? c.getArea() : "General");
+                                            String carEstEsc = SeguridadUtil.escaparHtml(c.getEstado());
+                                        %>
                                         <tr>
                                             <td class="ps-3 fw-semibold text-muted">#<%= c.getId() %></td>
-                                            <td class="fw-bold text-dark"><%= c.getNombre() %></td>
-                                            <td><span class="badge bg-light text-secondary border"><%= c.getArea() != null ? c.getArea() : "General" %></span></td>
+                                            <td class="fw-bold text-dark"><%= carNomEsc %></td>
+                                            <td><span class="badge bg-light text-secondary border"><%= carAreaEsc %></span></td>
                                             <td>
                                                 <span class="badge-status <%= "ACTIVO".equalsIgnoreCase(c.getEstado()) ? "badge-activo" : "badge-inactivo" %>">
-                                                    <%= c.getEstado() %>
+                                                    <%= carEstEsc %>
                                                 </span>
                                             </td>
                                             <td class="text-end pe-3">
-                                                <% if ("ACTIVO".equalsIgnoreCase(c.getEstado())) { %>
-                                                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1"
-                                                        onclick="cambiarEstadoCarrera(<%= c.getId() %>, 'INACTIVO')">
-                                                    <i class="bi bi-slash-circle me-1"></i>Desactivar
-                                                </button>
-                                                <% } else { %>
-                                                <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2 py-1"
-                                                        onclick="cambiarEstadoCarrera(<%= c.getId() %>, 'ACTIVO')">
-                                                    <i class="bi bi-check-circle me-1"></i>Activar
-                                                </button>
-                                                <% } %>
+                                                <div class="d-inline-flex gap-1">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1"
+                                                            data-id="<%= c.getId() %>"
+                                                            data-nombre="<%= carNomEsc %>"
+                                                            data-area="<%= carAreaEsc %>"
+                                                            onclick="abrirEditarCarrera(this)" title="Editar carrera">
+                                                        <i class="bi bi-pencil-fill"></i>
+                                                    </button>
+                                                    <% if ("ACTIVO".equalsIgnoreCase(c.getEstado())) { %>
+                                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1"
+                                                            onclick="cambiarEstadoCarrera(<%= c.getId() %>, 'INACTIVO')">
+                                                        <i class="bi bi-slash-circle me-1"></i>Desactivar
+                                                    </button>
+                                                    <% } else { %>
+                                                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2 py-1"
+                                                            onclick="cambiarEstadoCarrera(<%= c.getId() %>, 'ACTIVO')">
+                                                        <i class="bi bi-check-circle me-1"></i>Activar
+                                                    </button>
+                                                    <% } %>
+                                                </div>
                                             </td>
                                         </tr>
                                         <% } %>
@@ -240,7 +275,72 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Modal Editar Universidad -->
+<div class="modal fade" id="modalEditarUniversidad" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-propath">
+            <div class="modal-header modal-header-propath">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>Editar Universidad</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formEditarUni" onsubmit="actualizarUniversidad(event)">
+                <input type="hidden" name="id" id="editUniId">
+                <div class="modal-body modal-body-propath">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Nombre Oficial *</label>
+                        <input type="text" class="form-control" name="nombre" id="editUniNombre" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Siglas / Acrónimo</label>
+                        <input type="text" class="form-control" name="siglas" id="editUniSiglas" maxlength="20">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Tipo de Gestión *</label>
+                        <select class="form-select" name="tipo" id="editUniTipo" required>
+                            <option value="PUBLICA">Pública</option>
+                            <option value="PRIVADA">Privada</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Actualizar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar Carrera -->
+<div class="modal fade" id="modalEditarCarrera" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-propath">
+            <div class="modal-header modal-header-propath">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>Editar Carrera Profesional</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formEditarCar" onsubmit="actualizarCarrera(event)">
+                <input type="hidden" name="id" id="editCarId">
+                <div class="modal-body modal-body-propath">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Nombre de la Carrera *</label>
+                        <input type="text" class="form-control" name="nombre" id="editCarNombre" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Área Académica</label>
+                        <input type="text" class="form-control" name="area" id="editCarArea">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Actualizar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 async function guardarUniversidad(event) {
     event.preventDefault();
@@ -340,6 +440,73 @@ async function cambiarEstadoCarrera(id, estado) {
         }
     } catch (e) {
         alert('Error: ' + e.message);
+    }
+}
+function abrirEditarUniversidad(btn) {
+    document.getElementById('editUniId').value = btn.getAttribute('data-id') || '';
+    document.getElementById('editUniNombre').value = btn.getAttribute('data-nombre') || '';
+    document.getElementById('editUniSiglas').value = btn.getAttribute('data-siglas') || '';
+    document.getElementById('editUniTipo').value = (btn.getAttribute('data-tipo') || 'PRIVADA').toUpperCase();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEditarUniversidad')).show();
+}
+
+async function actualizarUniversidad(event) {
+    event.preventDefault();
+    const formData = new FormData(event.target);
+    const params = new URLSearchParams();
+    params.append('accion', 'actualizarUniversidad');
+    params.append('id', formData.get('id'));
+    params.append('nombre', formData.get('nombre'));
+    params.append('siglas', formData.get('siglas') || '');
+    params.append('tipo', formData.get('tipo'));
+
+    try {
+        const res = await fetch('${pageContext.request.contextPath}/admin/accion', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params.toString()
+        });
+        const data = await res.json();
+        if (data.exito) {
+            window.location.reload();
+        } else {
+            alert(data.mensaje || 'Error al actualizar.');
+        }
+    } catch (e) {
+        alert('Error en la comunicación: ' + e.message);
+    }
+}
+
+function abrirEditarCarrera(btn) {
+    document.getElementById('editCarId').value = btn.getAttribute('data-id') || '';
+    document.getElementById('editCarNombre').value = btn.getAttribute('data-nombre') || '';
+    document.getElementById('editCarArea').value = btn.getAttribute('data-area') || '';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEditarCarrera')).show();
+}
+
+async function actualizarCarrera(event) {
+    event.preventDefault();
+    const formData = new FormData(event.target);
+    const params = new URLSearchParams();
+    params.append('accion', 'actualizarCarrera');
+    params.append('id', formData.get('id'));
+    params.append('nombre', formData.get('nombre'));
+    params.append('area', formData.get('area') || '');
+
+    try {
+        const res = await fetch('${pageContext.request.contextPath}/admin/accion', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params.toString()
+        });
+        const data = await res.json();
+        if (data.exito) {
+            window.location.reload();
+        } else {
+            alert(data.mensaje || 'Error al actualizar.');
+        }
+    } catch (e) {
+        alert('Error en la comunicación: ' + e.message);
     }
 }
 </script>

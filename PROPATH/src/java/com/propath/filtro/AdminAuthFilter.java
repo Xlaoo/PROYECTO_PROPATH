@@ -60,6 +60,15 @@ public class AdminAuthFilter implements Filter {
         if (autorizado) {
             chain.doFilter(request, response);
         } else {
+            String uri = httpRequest.getRequestURI();
+            boolean esAjax = "XMLHttpRequest".equalsIgnoreCase(httpRequest.getHeader("X-Requested-With"))
+                    || (uri != null && (uri.contains("/admin/accion") || uri.contains("/admin/api/") || uri.contains("/admin/chat")));
+            if (esAjax) {
+                httpResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                httpResponse.setContentType("application/json;charset=UTF-8");
+                httpResponse.getWriter().write("{\"exito\":false,\"sesionExpirada\":true,\"mensaje\":\"Sesión no válida o expirada.\"}");
+                return;
+            }
             httpResponse.sendRedirect(httpRequest.getContextPath() + "/login.jsp?error=no_autorizado");
         }
     }

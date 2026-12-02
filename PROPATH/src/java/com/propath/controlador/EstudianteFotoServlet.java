@@ -125,7 +125,10 @@ public class EstudianteFotoServlet extends HttpServlet {
             return;
         }
 
-        response.setContentType("image/png");
+        String fotoNombre = est.getFotoPerfil().trim().toLowerCase();
+        boolean esJpg = fotoNombre.endsWith(".jpg") || fotoNombre.endsWith(".jpeg")
+                || (bytes.length >= 3 && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF);
+        response.setContentType(esJpg ? "image/jpeg" : "image/png");
         response.setContentLength(bytes.length);
         // Deshabilitar caché para que las actualizaciones se reflejen inmediatamente en todos los paneles
         response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
@@ -184,7 +187,7 @@ public class EstudianteFotoServlet extends HttpServlet {
 
             if (filePart == null || filePart.getSize() == 0) {
                 response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp?error=" +
-                        URLEncoder.encode("Debes seleccionar una fotografía en formato PNG.", StandardCharsets.UTF_8));
+                        URLEncoder.encode("Debes seleccionar una fotografía en formato PNG o JPG.", StandardCharsets.UTF_8));
                 return;
             }
 

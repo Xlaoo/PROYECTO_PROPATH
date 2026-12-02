@@ -80,13 +80,15 @@
         miEstudiante = BackendCliente.obtenerEstudiantePorId(usuario.getIdEstudiante());
     }
     if (miEstudiante == null) {
-        List<Estudiante> estudiantes = BackendCliente.listarEstudiantes();
-        for (Estudiante e : estudiantes) {
-            if (e.getCorreo() != null && e.getCorreo().equalsIgnoreCase(usuario.getCorreo())) {
-                miEstudiante = e;
-                usuario.setIdEstudiante(e.getId());
-                break;
-            }
+        com.propath.dao.EstudianteDAO estudianteDaoLookup = new com.propath.dao.EstudianteDAO();
+        if (usuario.getId() > 0) {
+            miEstudiante = estudianteDaoLookup.obtenerPorUsuarioId(usuario.getId());
+        }
+        if (miEstudiante == null && usuario.getCorreo() != null) {
+            miEstudiante = estudianteDaoLookup.obtenerPorCorreo(usuario.getCorreo());
+        }
+        if (miEstudiante != null) {
+            usuario.setIdEstudiante(miEstudiante.getId());
         }
     }
 
@@ -123,6 +125,17 @@
     CatalogoDAO catDAOEst = new CatalogoDAO();
     List<Universidad> universidadesCatalogo = catDAOEst.listarUniversidadesActivas();
     List<Carrera> carrerasCatalogo = catDAOEst.listarCarrerasActivas();
+    for (Carrera ccItem : carrerasCatalogo) {
+        if (ccItem.getNombre() != null && !ccItem.getNombre().trim().isEmpty()) {
+            carrerasDisponibles.add(ccItem.getNombre().trim());
+        }
+    }
+    java.util.Set<Integer> idsFavoritasEst = idEstudiante > 0
+            ? new com.propath.dao.OfertaFavoritaDAO().obtenerIdsFavoritas(idEstudiante) : new java.util.HashSet<>();
+    java.util.Set<Integer> idsReportadasEst = idEstudiante > 0
+            ? new com.propath.dao.ReporteOfertaDAO().obtenerIdsReportadasPorEstudiante(idEstudiante) : new java.util.HashSet<>();
+    String miCarreraEstNorm = (miEstudiante != null && miEstudiante.getCarrera() != null)
+            ? miEstudiante.getCarrera().trim().toLowerCase() : "";
     Map<String, Object> statsEst = idEstudiante > 0
             ? BackendCliente.obtenerEstadisticasEstudiante(idEstudiante) : new HashMap<>();
 
@@ -142,7 +155,8 @@
     String tabParam = request.getParameter("tab");
     String activeTab = "inicio";
     if ("ofertas".equalsIgnoreCase(tabParam) || "postulaciones".equalsIgnoreCase(tabParam)
-            || "entrevistas".equalsIgnoreCase(tabParam) || "documentos".equalsIgnoreCase(tabParam)) {
+            || "entrevistas".equalsIgnoreCase(tabParam) || "documentos".equalsIgnoreCase(tabParam)
+            || "actividad".equalsIgnoreCase(tabParam)) {
         activeTab = tabParam.toLowerCase();
     }
 
@@ -208,6 +222,11 @@
                     <i class="bi bi-file-earmark-pdf-fill"></i>
                     <span>CV y Documentos</span>
                     <span class="nav-badge-count"><%= misDocumentos.size() %></span>
+                </button>
+                <button type="button" class="nav-link-admin btn-nav-section <%= "actividad".equals(activeTab) ? "active" : "" %>"
+                        data-section="actividad" onclick="cambiarSeccionEstudiante('actividad')">
+                    <i class="bi bi-clock-history"></i>
+                    <span>Mi Actividad</span>
                 </button>
             </nav>
 
@@ -647,6 +666,16 @@
                                 </button>
                             </div>
                         </div>
+                        <div class="d-flex flex-wrap gap-2 mt-3 pt-2 border-top">
+                            <button type="button" id="btnSoloMiCarreraEst" class="btn btn-sm btn-outline-success rounded-pill px-3"
+                                    onclick="toggleFiltroSoloMiCarrera()" <%= miCarreraEstNorm.isEmpty() ? "disabled title='Completa tu carrera en tu perfil'" : "" %>>
+                                <i class="bi bi-mortarboard-fill me-1"></i>Solo para mi carrera<%= !miCarreraEstNorm.isEmpty() ? " (" + escaparHtml(miEstudiante.getCarrera()) + ")" : "" %>
+                            </button>
+                            <button type="button" id="btnSoloFavoritasEst" class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                                    onclick="toggleFiltroSoloFavoritas()">
+                                <i class="bi bi-heart-fill me-1"></i>Mis favoritas (<span id="badgeTotalFavoritasEst"><%= idsFavoritasEst.size() %></span>)
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -670,15 +699,39 @@
                                 }
                                 String modOfr = ofr.getModalidad() != null ? ofr.getModalidad().trim().toUpperCase() : "PRESENCIAL";
                                 String carOfr = ofr.getCarrera() != null ? ofr.getCarrera().trim() : "";
+                                String carCatOfr = ofr.getCarrerasCatalogo() != null ? ofr.getCarrerasCatalogo().trim() : "";
+                                String todasCarrerasOfr = (carOfr + "||" + carCatOfr).toLowerCase();
+                                boolean esFavOfr = idsFavoritasEst.contains(ofr.getId());
+                                boolean yaReportadaOfr = idsReportadasEst.contains(ofr.getId());
+                                boolean compatibleCarrera = !miCarreraEstNorm.isEmpty() && todasCarrerasOfr.contains(miCarreraEstNorm);
                             %>
                             <div class="p-3 border rounded-3 bg-light bg-opacity-50 oferta-est-card d-flex flex-column justify-content-between"
                                  data-carrera="<%= escaparHtml(carOfr.toLowerCase()) %>"
+                                 data-carreras-catalogo="<%= escaparHtml(todasCarrerasOfr) %>"
+                                 data-favorita="<%= esFavOfr ? "true" : "false" %>"
+                                 data-mi-carrera="<%= compatibleCarrera ? "true" : "false" %>"
                                  data-modalidad="<%= escaparHtml(modOfr) %>"
-                                 data-texto="<%= escaparHtml((ofr.getTitulo() + " " + ofr.getEmpresa() + " " + carOfr + " " + ofr.getUbicacion() + " " + ofr.getDescripcion()).toLowerCase()) %>">
+                                 data-texto="<%= escaparHtml((ofr.getTitulo() + " " + ofr.getEmpresa() + " " + carOfr + " " + carCatOfr + " " + ofr.getUbicacion() + " " + ofr.getDescripcion()).toLowerCase()) %>">
                                 <div>
-                                    <!-- FILA 1: Estado ACTIVA / CERRADA alineado a la derecha -->
-                                    <div class="w-100 d-flex justify-content-end mb-2">
-                                        <span class="badge-status badge-activo" style="white-space: nowrap;"><%= escaparHtml(ofr.getEstado()) %></span>
+                                    <!-- FILA 1: Compatibilidad, Favorito y Estado ACTIVA -->
+                                    <div class="w-100 d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                        <div>
+                                            <% if (compatibleCarrera) { %>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
+                                                <i class="bi bi-stars me-1"></i>Compatible con tu carrera
+                                            </span>
+                                            <% } %>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <button type="button"
+                                                    class="btn btn-sm <%= esFavOfr ? "btn-danger" : "btn-outline-danger" %> rounded-pill px-2 py-0 btn-fav-oferta"
+                                                    data-id-oferta="<%= ofr.getId() %>"
+                                                    title="<%= esFavOfr ? "Quitar de favoritas" : "Guardar en favoritas" %>"
+                                                    onclick="toggleFavoritoOferta(this, '${pageContext.request.contextPath}')">
+                                                <i class="bi <%= esFavOfr ? "bi-heart-fill" : "bi-heart" %>"></i>
+                                            </button>
+                                            <span class="badge-status badge-activo" style="white-space: nowrap;"><%= escaparHtml(ofr.getEstado()) %></span>
+                                        </div>
                                     </div>
 
                                     <!-- FILA 2: Carreras en etiquetas independientes ocupando todo el ancho -->
@@ -767,6 +820,20 @@
                                                 data-titulo="<%= escaparHtml(ofr.getTitulo()) %>"
                                                 onclick="seleccionarOfertaPostular(this)">
                                             <i class="bi bi-send me-1"></i>Postular
+                                        </button>
+                                        <% } %>
+                                        <% if (yaReportadaOfr) { %>
+                                        <button type="button" class="btn btn-sm btn-secondary rounded-pill px-2 btn-reportar-oferta"
+                                                data-id-oferta="<%= ofr.getId() %>" disabled title="Ya reportaste esta oferta">
+                                            <i class="bi bi-flag-fill me-1"></i>Reportada
+                                        </button>
+                                        <% } else { %>
+                                        <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-2 btn-reportar-oferta"
+                                                data-id-oferta="<%= ofr.getId() %>"
+                                                data-titulo="<%= escaparHtml(ofr.getTitulo()) %>"
+                                                title="Reportar oferta sospechosa"
+                                                onclick="abrirModalReportarOferta(this)">
+                                            <i class="bi bi-flag me-1"></i>Reportar
                                         </button>
                                         <% } %>
                                     </div>
@@ -1022,16 +1089,30 @@
                 </div>
 
                 <div class="propath-card mb-0">
-                    <div class="propath-card-header">
-                        <h3 class="propath-card-title"><i class="bi bi-clock-history"></i><span>Entrevistas Registradas (<%= misEntrevistas.size() %>)</span></h3>
-                        <select id="filtroEstadoEntrevistaEst" class="form-select" style="width: auto;" onchange="filtrarEntrevistasEstudiante()">
-                            <option value="TODAS">Todos los estados</option>
-                            <option value="PROGRAMADA">Programadas</option>
-                            <option value="REALIZADA">Realizadas</option>
-                            <option value="CANCELADA">Canceladas</option>
-                        </select>
+                    <div class="propath-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <h3 class="propath-card-title mb-0"><i class="bi bi-clock-history"></i><span>Entrevistas Registradas (<%= misEntrevistas.size() %>)</span></h3>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Modo de vista entrevistas">
+                                <button type="button" class="btn btn-primary" id="btnVistaListaEntEst" onclick="cambiarVistaEntrevistasEst('lista')">
+                                    <i class="bi bi-list-ul me-1"></i>Lista
+                                </button>
+                                <button type="button" class="btn btn-outline-primary" id="btnVistaCalEntEst" onclick="cambiarVistaEntrevistasEst('calendario')">
+                                    <i class="bi bi-calendar3 me-1"></i>Calendario
+                                </button>
+                            </div>
+                            <select id="filtroEstadoEntrevistaEst" class="form-select form-select-sm" style="width: auto;" onchange="filtrarEntrevistasEstudiante()">
+                                <option value="TODAS">Todos los estados</option>
+                                <option value="PROGRAMADA">Programadas</option>
+                                <option value="REALIZADA">Realizadas</option>
+                                <option value="CANCELADA">Canceladas</option>
+                            </select>
+                        </div>
                     </div>
                     <div class="propath-card-body">
+                        <div id="contenedorCalendarioEntEst" class="d-none mb-3">
+                            <div id="calendarioEntrevistasEst"></div>
+                        </div>
+                        <div id="contenedorListaEntEst">
                         <% if (misEntrevistas.isEmpty()) { %>
                         <div class="text-center py-5 text-muted">
                             <i class="bi bi-calendar-x fs-1 d-block mb-2"></i>
@@ -1086,6 +1167,7 @@
                             <% } %>
                         </div>
                         <% } %>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -1220,6 +1302,8 @@
                     </div>
                 </div>
             </section>
+
+            <%@include file="/includes/seccion-mi-actividad.jsp"%>
         </div>
     </main>
 </div>
@@ -1443,12 +1527,12 @@
             <form id="formSubirFotoPerfil" action="${pageContext.request.contextPath}/estudiante/foto" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="accion" value="subirFoto">
                 <div class="modal-body modal-body-propath p-4">
-                    <p class="small text-muted mb-3">Sube una fotografía en formato <strong>PNG</strong>. Puedes arrastrarla, centrarla y acercarla o alejarla para ajustar tu rostro exactamente dentro del círculo de perfil.</p>
+                    <p class="small text-muted mb-3">Sube una fotografía en formato <strong>PNG o JPG</strong>. Puedes arrastrarla, centrarla y acercarla o alejarla para ajustar tu rostro exactamente dentro del círculo de perfil.</p>
 
-                    <!-- Selector de archivo PNG -->
+                    <!-- Selector de archivo PNG / JPG -->
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold text-secondary">Seleccionar imagen PNG (Máx 3 MB) *</label>
-                        <input type="file" class="form-control" id="inputFotoPng" name="archivoFotoPng" accept="image/png,.png" required onchange="manejarSeleccionFoto(this)">
+                        <label class="form-label small fw-semibold text-secondary">Seleccionar imagen PNG o JPG (Máx 3 MB) *</label>
+                        <input type="file" class="form-control" id="inputFotoPng" name="archivoFotoPng" accept="image/png,image/jpeg,.png,.jpg,.jpeg" required onchange="manejarSeleccionFoto(this)">
                     </div>
 
                     <!-- Área de Recorte Interactivo (Oculta hasta seleccionar archivo) -->
@@ -1894,14 +1978,20 @@ function cambiarSeccionEstudiante(seccion) {
 
 function filtrarOfertasEstudiante() {
     const q = (document.getElementById('buscarOfertaEst').value || '').trim().toLowerCase();
-    const car = document.getElementById('filtroCarreraEst').value;
+    const car = (document.getElementById('filtroCarreraEst').value || 'TODAS').toLowerCase();
     const mod = document.getElementById('filtroModalidadEst').value;
     let visibles = 0;
     document.querySelectorAll('.oferta-est-card').forEach(card => {
         const cCar = card.getAttribute('data-carrera') || '';
+        const cCarCat = card.getAttribute('data-carreras-catalogo') || cCar;
         const cMod = (card.getAttribute('data-modalidad') || '').toUpperCase();
         const cTxt = card.getAttribute('data-texto') || '';
-        const ok = (car === 'TODAS' || cCar === car) && (mod === 'TODAS' || cMod === mod) && (!q || cTxt.includes(q));
+        const cFav = card.getAttribute('data-favorita') === 'true';
+        const cMiCar = card.getAttribute('data-mi-carrera') === 'true';
+        const okCar = (car === 'todas' || cCar === car || cCarCat.includes(car));
+        const okFav = (!window.soloFavoritasActivo || cFav);
+        const okMiCar = (!window.soloMiCarreraActivo || cMiCar);
+        const ok = okCar && okFav && okMiCar && (mod === 'TODAS' || cMod === mod) && (!q || cTxt.includes(q));
         card.style.display = ok ? '' : 'none';
         if (ok) visibles++;
     });
@@ -1915,6 +2005,12 @@ function limpiarFiltrosOfertas() {
     document.getElementById('buscarOfertaEst').value = '';
     document.getElementById('filtroCarreraEst').value = 'TODAS';
     document.getElementById('filtroModalidadEst').value = 'TODAS';
+    window.soloFavoritasActivo = false;
+    window.soloMiCarreraActivo = false;
+    const btnFav = document.getElementById('btnSoloFavoritasEst');
+    if (btnFav) { btnFav.classList.remove('btn-danger'); btnFav.classList.add('btn-outline-danger'); }
+    const btnCar = document.getElementById('btnSoloMiCarreraEst');
+    if (btnCar) { btnCar.classList.remove('btn-success'); btnCar.classList.add('btn-outline-success'); }
     filtrarOfertasEstudiante();
 }
 
@@ -2388,8 +2484,11 @@ let editorFotoBaseDimensiones = { w: 0, h: 0 };
 function manejarSeleccionFoto(input) {
     if (!input || !input.files || input.files.length === 0) return;
     const file = input.files[0];
-    if (!file.name.toLowerCase().endsWith('.png') && file.type !== 'image/png') {
-        alert('Por favor selecciona únicamente una imagen con formato PNG (.png).');
+    const nombreLower = file.name.toLowerCase();
+    const esFormatoValido = nombreLower.endsWith('.png') || nombreLower.endsWith('.jpg') || nombreLower.endsWith('.jpeg')
+            || file.type === 'image/png' || file.type === 'image/jpeg';
+    if (!esFormatoValido) {
+        alert('Por favor selecciona únicamente una imagen con formato PNG o JPG (.png, .jpg, .jpeg).');
         input.value = '';
         return;
     }
@@ -2837,9 +2936,58 @@ window.mostrarMotivoRechazo = mostrarMotivoRechazo;
 window.verDetalleOfertaEstudiante = verDetalleOfertaEstudiante;
 window.postularDesdeDetalle = postularDesdeDetalle;
 </script>
-<script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
 <script type="module" src="${pageContext.request.contextPath}/js/script.js"></script>
+<%@include file="/includes/modal-reportar-oferta.jsp"%>
 <%@include file="/includes/modal-cambio-correo.jsp"%>
+<script src="${pageContext.request.contextPath}/js/csrf-protection.js"></script>
+<script src="${pageContext.request.contextPath}/js/mejoras-grupos-3-4.js"></script>
+<script>
+const eventosCalendarioEst = [
+<% for (int idxEn = 0; idxEn < misEntrevistas.size(); idxEn++) {
+    Entrevista enCal = misEntrevistas.get(idxEn);
+    String fCal = enCal.getFecha() != null ? enCal.getFecha().replace("\"", "\\\"") : "";
+    String hCal = enCal.getHora() != null ? enCal.getHora().replace("\"", "\\\"") : "";
+    String tCal = enCal.getOferta() != null ? enCal.getOferta().replace("\\", "\\\\").replace("\"", "\\\"") : "Entrevista";
+    String eCal = enCal.getEmpresa() != null ? enCal.getEmpresa().replace("\\", "\\\\").replace("\"", "\\\"") : "";
+    String mCal = enCal.getModalidad() != null ? enCal.getModalidad().replace("\"", "\\\"") : "";
+    String lCal = enCal.getEnlaceLugar() != null ? enCal.getEnlaceLugar().replace("\\", "\\\\").replace("\"", "\\\"") : "";
+    String sCal = enCal.getEstado() != null ? enCal.getEstado().replace("\"", "\\\"") : "PROGRAMADA";
+    String oCal = enCal.getObservaciones() != null ? enCal.getObservaciones().replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ").replace("\r", " ") : "";
+%>
+    <%= idxEn > 0 ? "," : "" %>{ fecha: "<%= fCal %>", hora: "<%= hCal %>", titulo: "<%= tCal %>", subtitulo: "<%= eCal %>", modalidad: "<%= mCal %>", lugar: "<%= lCal %>", estado: "<%= sCal %>", observaciones: "<%= oCal %>" }
+<% } %>
+];
+
+function cambiarVistaEntrevistasEst(modo) {
+    const listaEl = document.getElementById('contenedorListaEntEst');
+    const calEl = document.getElementById('contenedorCalendarioEntEst');
+    const btnL = document.getElementById('btnVistaListaEntEst');
+    const btnC = document.getElementById('btnVistaCalEntEst');
+    const esCal = (modo === 'calendario');
+    if (listaEl) listaEl.classList.toggle('d-none', esCal);
+    if (calEl) calEl.classList.toggle('d-none', !esCal);
+    if (btnL) { btnL.classList.toggle('btn-primary', !esCal); btnL.classList.toggle('btn-outline-primary', esCal); }
+    if (btnC) { btnC.classList.toggle('btn-primary', esCal); btnC.classList.toggle('btn-outline-primary', !esCal); }
+    if (esCal && window.ProPathCalendario) {
+        window.ProPathCalendario.init('calendarioEntrevistasEst', eventosCalendarioEst, function (ev) {
+            const fakeBtn = document.createElement('button');
+            fakeBtn.setAttribute('data-oferta', ev.titulo);
+            fakeBtn.setAttribute('data-empresa', ev.subtitulo);
+            fakeBtn.setAttribute('data-fecha', ev.fecha);
+            fakeBtn.setAttribute('data-hora', ev.hora);
+            fakeBtn.setAttribute('data-modalidad', ev.modalidad);
+            fakeBtn.setAttribute('data-lugar', ev.lugar);
+            fakeBtn.setAttribute('data-estado', ev.estado);
+            fakeBtn.setAttribute('data-observaciones', ev.observaciones);
+            if (typeof window.verDetalleEntrevistaEstudiante === 'function') {
+                window.verDetalleEntrevistaEstudiante(fakeBtn);
+            }
+        });
+    }
+}
+window.cambiarVistaEntrevistasEst = cambiarVistaEntrevistasEst;
+</script>
 <script src="${pageContext.request.contextPath}/js/verificacion-correo-perfil.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {

@@ -16,11 +16,11 @@ public class DocumentoEstudianteDAO {
     public List<DocumentoEstudiante> listarPorEstudiante(int idEstudiante) {
         List<DocumentoEstudiante> lista = new ArrayList<>();
         String sql = "SELECT id_documento, id_estudiante, tipo_documento, nombre_archivo, archivo_ruta, "
-                   + "tamanio_bytes, content_type, fecha_subida "
-                   + "FROM documentos_estudiante WHERE id_estudiante = ? ORDER BY id_documento DESC";
+                + "tamanio_bytes, content_type, fecha_subida "
+                + "FROM documentos_estudiante WHERE id_estudiante = ? ORDER BY id_documento DESC";
 
         try (Connection conn = ConexionBD.getConexion();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, idEstudiante);
             try (ResultSet rs = ps.executeQuery()) {
@@ -38,35 +38,40 @@ public class DocumentoEstudianteDAO {
     // FOTOGRAFÍA DE PERFIL (MEJORA 6)
     // =========================================================================
 
-    public String guardarFotoPerfil(int idEstudiante, byte[] contenidoPng) {
+    public String guardarFotoPerfil(int idEstudiante, byte[] contenidoImagen) {
         if (idEstudiante <= 0) {
             return "ID de estudiante no válido.";
         }
-        if (contenidoPng == null || contenidoPng.length < 8) {
+        if (contenidoImagen == null || contenidoImagen.length < 8) {
             return "El archivo seleccionado no contiene datos válidos.";
         }
-        // Firma mágica PNG obligatoria: 89 50 4E 47 0D 0A 1A 0A
-        if ((contenidoPng[0] & 0xFF) != 0x89 ||
-            (contenidoPng[1] & 0xFF) != 0x50 ||
-            (contenidoPng[2] & 0xFF) != 0x4E ||
-            (contenidoPng[3] & 0xFF) != 0x47 ||
-            (contenidoPng[4] & 0xFF) != 0x0D ||
-            (contenidoPng[5] & 0xFF) != 0x0A ||
-            (contenidoPng[6] & 0xFF) != 0x1A ||
-            (contenidoPng[7] & 0xFF) != 0x0A) {
-            return "El archivo no es una imagen PNG válida (firma de archivo incorrecta).";
+        // Firma mágica PNG (89 50 4E 47 0D 0A 1A 0A) o JPEG (FF D8 FF)
+        boolean esPng = (contenidoImagen[0] & 0xFF) == 0x89
+                && (contenidoImagen[1] & 0xFF) == 0x50
+                && (contenidoImagen[2] & 0xFF) == 0x4E
+                && (contenidoImagen[3] & 0xFF) == 0x47
+                && (contenidoImagen[4] & 0xFF) == 0x0D
+                && (contenidoImagen[5] & 0xFF) == 0x0A
+                && (contenidoImagen[6] & 0xFF) == 0x1A
+                && (contenidoImagen[7] & 0xFF) == 0x0A;
+        boolean esJpg = (contenidoImagen[0] & 0xFF) == 0xFF
+                && (contenidoImagen[1] & 0xFF) == 0xD8
+                && (contenidoImagen[2] & 0xFF) == 0xFF;
+
+        if (!esPng && !esJpg) {
+            return "El archivo no es una imagen PNG o JPG válida (firma de archivo incorrecta).";
         }
         // Límite de tamaño: 3 MB
-        if (contenidoPng.length > 3 * 1024 * 1024) {
+        if (contenidoImagen.length > 3 * 1024 * 1024) {
             return "La fotografía supera el tamaño máximo permitido de 3 MB.";
         }
 
         // Validar que realmente sea decodificable como imagen
         try {
-            java.io.ByteArrayInputStream bais = new java.io.ByteArrayInputStream(contenidoPng);
+            java.io.ByteArrayInputStream bais = new java.io.ByteArrayInputStream(contenidoImagen);
             java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(bais);
             if (img == null) {
-                return "No se pudo procesar la imagen PNG. El archivo podría estar corrupto.";
+                return "No se pudo procesar la imagen. El archivo podría estar corrupto.";
             }
             if (img.getWidth() > 3000 || img.getHeight() > 3000) {
                 return "Las dimensiones de la imagen son excesivas (máximo 3000x3000 px).";
@@ -86,11 +91,13 @@ public class DocumentoEstudianteDAO {
         Estudiante est = estDAO.obtenerPorId(idEstudiante);
         String oldFoto = (est != null && est.getFotoPerfil() != null) ? est.getFotoPerfil().trim() : null;
 
-        String safeFileName = "foto_est_" + idEstudiante + "_" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 10) + ".png";
+        String ext = esPng ? ".png" : ".jpg";
+        String safeFileName = "foto_est_" + idEstudiante + "_"
+                + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 10) + ext;
         java.io.File targetFile = new java.io.File(dir, safeFileName);
 
         try {
-            java.nio.file.Files.write(targetFile.toPath(), contenidoPng);
+            java.nio.file.Files.write(targetFile.toPath(), contenidoImagen);
         } catch (java.io.IOException e) {
             return "Error al almacenar la imagen en el servidor: " + e.getMessage();
         }
@@ -105,7 +112,8 @@ public class DocumentoEstudianteDAO {
             }
             return null;
         } else {
-            if (targetFile.exists()) targetFile.delete();
+            if (targetFile.exists())
+                targetFile.delete();
             return "Error al actualizar la referencia de la fotografía en base de datos.";
         }
     }
@@ -130,10 +138,12 @@ public class DocumentoEstudianteDAO {
     }
 
     public boolean eliminarFotoPerfil(int idEstudiante) {
-        if (idEstudiante <= 0) return false;
+        if (idEstudiante <= 0)
+            return false;
         EstudianteDAO estDAO = new EstudianteDAO();
         Estudiante est = estDAO.obtenerPorId(idEstudiante);
-        if (est == null) return false;
+        if (est == null)
+            return false;
 
         String foto = est.getFotoPerfil();
         if (foto != null && !foto.trim().isEmpty()) {
@@ -148,24 +158,23 @@ public class DocumentoEstudianteDAO {
 
     private String obtenerDirectorioFotos() {
         String customDir = System.getProperty("PROPATH_STORAGE_DIR");
+        if (customDir == null || customDir.trim().isEmpty()) {
+            customDir = System.getenv("PROPATH_STORAGE_DIR");
+        }
         if (customDir != null && !customDir.trim().isEmpty()) {
             return java.nio.file.Paths.get(customDir.trim(), "fotos").toString();
-        }
-        java.io.File legacyDir = new java.io.File("D:\\PROYECTO_PROPATH");
-        if (legacyDir.exists() && legacyDir.isDirectory()) {
-            return "D:\\PROYECTO_PROPATH\\PROPATH\\storage\\fotos";
         }
         return java.nio.file.Paths.get(System.getProperty("user.home"), "propath_storage", "fotos").toString();
     }
 
     public DocumentoEstudiante obtenerCvEstudiante(int idEstudiante) {
         String sql = "SELECT id_documento, id_estudiante, tipo_documento, nombre_archivo, archivo_ruta, "
-                   + "tamanio_bytes, content_type, fecha_subida "
-                   + "FROM documentos_estudiante WHERE id_estudiante = ? AND tipo_documento = 'CV' "
-                   + "ORDER BY id_documento DESC LIMIT 1";
+                + "tamanio_bytes, content_type, fecha_subida "
+                + "FROM documentos_estudiante WHERE id_estudiante = ? AND tipo_documento = 'CV' "
+                + "ORDER BY id_documento DESC LIMIT 1";
 
         try (Connection conn = ConexionBD.getConexion();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, idEstudiante);
             try (ResultSet rs = ps.executeQuery()) {
@@ -185,11 +194,11 @@ public class DocumentoEstudianteDAO {
 
     public DocumentoEstudiante obtenerPorId(int idDocumento) {
         String sql = "SELECT id_documento, id_estudiante, tipo_documento, nombre_archivo, archivo_ruta, "
-                   + "tamanio_bytes, content_type, fecha_subida "
-                   + "FROM documentos_estudiante WHERE id_documento = ?";
+                + "tamanio_bytes, content_type, fecha_subida "
+                + "FROM documentos_estudiante WHERE id_documento = ?";
 
         try (Connection conn = ConexionBD.getConexion();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, idDocumento);
             try (ResultSet rs = ps.executeQuery()) {
@@ -209,10 +218,10 @@ public class DocumentoEstudianteDAO {
         }
 
         String sql = "INSERT INTO documentos_estudiante (id_estudiante, tipo_documento, nombre_archivo, archivo_ruta, tamanio_bytes, content_type) "
-                   + "VALUES (?, ?, ?, ?, ?, ?)";
+                + "VALUES (?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = ConexionBD.getConexion();
-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
             ps.setInt(1, doc.getIdEstudiante());
             ps.setString(2, doc.getTipoDocumento() != null ? doc.getTipoDocumento() : "CV");
@@ -244,7 +253,7 @@ public class DocumentoEstudianteDAO {
 
         String sql = "DELETE FROM documentos_estudiante WHERE id_documento = ?";
         try (Connection conn = ConexionBD.getConexion();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, idDocumento);
             return ps.executeUpdate() > 0;
@@ -259,8 +268,8 @@ public class DocumentoEstudianteDAO {
             return "ID de estudiante no válido.";
         }
         if (contenidoPdf == null || contenidoPdf.length < 4 ||
-            contenidoPdf[0] != 0x25 || contenidoPdf[1] != 0x50 ||
-            contenidoPdf[2] != 0x44 || contenidoPdf[3] != 0x46) {
+                contenidoPdf[0] != 0x25 || contenidoPdf[1] != 0x50 ||
+                contenidoPdf[2] != 0x44 || contenidoPdf[3] != 0x46) {
             return "El archivo seleccionado no es un documento PDF válido.";
         }
         if (contenidoPdf.length > 5 * 1024 * 1024) {
@@ -275,7 +284,8 @@ public class DocumentoEstudianteDAO {
 
         DocumentoEstudiante docExistente = obtenerCvEstudiante(idEstudiante);
         String oldFile = docExistente != null ? docExistente.getArchivoRuta() : null;
-        String safeFileName = "cv_estudiante_" + idEstudiante + "_" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 10) + ".pdf";
+        String safeFileName = "cv_estudiante_" + idEstudiante + "_"
+                + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 10) + ".pdf";
         java.io.File targetFile = new java.io.File(dir, safeFileName);
 
         try {
@@ -332,13 +342,20 @@ public class DocumentoEstudianteDAO {
             return null;
         } catch (SQLException e) {
             if (conn != null) {
-                try { conn.rollback(); } catch (SQLException ignored) {}
+                try {
+                    conn.rollback();
+                } catch (SQLException ignored) {
+                }
             }
             targetFile.delete();
             return "Error en la base de datos al guardar CV: " + e.getMessage();
         } finally {
             if (conn != null) {
-                try { conn.setAutoCommit(true); conn.close(); } catch (SQLException ignored) {}
+                try {
+                    conn.setAutoCommit(true);
+                    conn.close();
+                } catch (SQLException ignored) {
+                }
             }
         }
     }
@@ -380,10 +397,12 @@ public class DocumentoEstudianteDAO {
         }
         eliminar(doc.getId());
         try (Connection conn = ConexionBD.getConexion();
-             PreparedStatement ps = conn.prepareStatement("UPDATE estudiantes SET cv = NULL WHERE id_estudiante = ?")) {
+                PreparedStatement ps = conn
+                        .prepareStatement("UPDATE estudiantes SET cv = NULL WHERE id_estudiante = ?")) {
             ps.setInt(1, idEstudiante);
             ps.executeUpdate();
-        } catch (SQLException ignored) {}
+        } catch (SQLException ignored) {
+        }
         return true;
     }
 
@@ -402,7 +421,8 @@ public class DocumentoEstudianteDAO {
             return "El archivo supera el tamaño máximo permitido de 5 MB.";
         }
 
-        String nombreLimpio = nombreOriginal != null ? new java.io.File(nombreOriginal).getName().trim() : "documento.pdf";
+        String nombreLimpio = nombreOriginal != null ? new java.io.File(nombreOriginal).getName().trim()
+                : "documento.pdf";
         String lower = nombreLimpio.toLowerCase();
         String detectedContentType = detectarTipoContenidoSeguro(contenido, lower);
         if (detectedContentType == null) {
@@ -470,13 +490,19 @@ public class DocumentoEstudianteDAO {
     }
 
     private String normalizarTipoDocumento(String tipo) {
-        if (tipo == null) return "OTRO";
+        if (tipo == null)
+            return "OTRO";
         String t = tipo.trim().toUpperCase();
-        if ("CV".equals(t)) return "CV";
-        if ("CARTA_PRESENTACION".equals(t)) return "CARTA_PRESENTACION";
-        if ("CERTIFICADO".equals(t)) return "CERTIFICADO";
-        if ("CONSTANCIA".equals(t)) return "CONSTANCIA";
-        if ("PORTAFOLIO".equals(t)) return "PORTAFOLIO";
+        if ("CV".equals(t))
+            return "CV";
+        if ("CARTA_PRESENTACION".equals(t))
+            return "CARTA_PRESENTACION";
+        if ("CERTIFICADO".equals(t))
+            return "CERTIFICADO";
+        if ("CONSTANCIA".equals(t))
+            return "CONSTANCIA";
+        if ("PORTAFOLIO".equals(t))
+            return "PORTAFOLIO";
         return "OTRO";
     }
 
@@ -498,12 +524,11 @@ public class DocumentoEstudianteDAO {
 
     private String obtenerDirectorioAlmacenamiento() {
         String customDir = System.getProperty("PROPATH_STORAGE_DIR");
-        if (customDir != null && !customDir.trim().isEmpty()) {
-            return customDir.trim();
+        if (customDir == null || customDir.trim().isEmpty()) {
+            customDir = System.getenv("PROPATH_STORAGE_DIR");
         }
-        java.io.File legacyDir = new java.io.File("D:\\PROYECTO_PROPATH");
-        if (legacyDir.exists() && legacyDir.isDirectory()) {
-            return "D:\\PROYECTO_PROPATH\\PROPATH\\storage\\documentos";
+        if (customDir != null && !customDir.trim().isEmpty()) {
+            return java.nio.file.Paths.get(customDir.trim(), "documentos").toString();
         }
         return java.nio.file.Paths.get(System.getProperty("user.home"), "propath_storage", "documentos").toString();
     }

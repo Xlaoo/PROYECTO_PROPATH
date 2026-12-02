@@ -75,13 +75,15 @@
         miEmpresa = BackendCliente.obtenerEmpresaPorId(usuario.getIdEmpresa());
     }
     if (miEmpresa == null) {
-        List<Empresa> empresas = BackendCliente.listarEmpresas();
-        for (Empresa e : empresas) {
-            if (e.getCorreo() != null && e.getCorreo().equalsIgnoreCase(usuario.getCorreo())) {
-                miEmpresa = e;
-                usuario.setIdEmpresa(e.getId());
-                break;
-            }
+        com.propath.dao.EmpresaDAO empresaDaoLookup = new com.propath.dao.EmpresaDAO();
+        if (usuario.getId() > 0) {
+            miEmpresa = empresaDaoLookup.obtenerPorUsuarioId(usuario.getId());
+        }
+        if (miEmpresa == null && usuario.getCorreo() != null) {
+            miEmpresa = empresaDaoLookup.obtenerPorCorreo(usuario.getCorreo());
+        }
+        if (miEmpresa != null) {
+            usuario.setIdEmpresa(miEmpresa.getId());
         }
     }
 
@@ -138,7 +140,8 @@
     String tabParam = request.getParameter("tab");
     String activeTab = "resumen";
     if ("ofertas".equalsIgnoreCase(tabParam) || "postulantes".equalsIgnoreCase(tabParam)
-            || "entrevistas".equalsIgnoreCase(tabParam) || "estadisticas".equalsIgnoreCase(tabParam)) {
+            || "entrevistas".equalsIgnoreCase(tabParam) || "estadisticas".equalsIgnoreCase(tabParam)
+            || "soporte".equalsIgnoreCase(tabParam) || "actividad".equalsIgnoreCase(tabParam)) {
         activeTab = tabParam.toLowerCase();
     }
 
@@ -208,6 +211,11 @@
                         data-section="soporte" onclick="cambiarSeccionEmpresa('soporte')">
                     <i class="bi bi-headset"></i>
                     <span>Soporte con Admin</span>
+                </button>
+                <button type="button" class="nav-link-admin btn-nav-section <%= "actividad".equals(activeTab) ? "active" : "" %>"
+                        data-section="actividad" onclick="cambiarSeccionEmpresa('actividad')">
+                    <i class="bi bi-clock-history"></i>
+                    <span>Mi Actividad</span>
                 </button>
             </nav>
 
@@ -1117,6 +1125,14 @@
                     <div class="propath-card-header">
                         <h3 class="propath-card-title"><i class="bi bi-clock-history"></i><span>Historial de Entrevistas (<%= misEntrevistas.size() %>)</span></h3>
                         <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Modo vista entrevistas empresa">
+                                <button type="button" class="btn btn-primary" id="btnVistaListaEntEmp" onclick="cambiarVistaEntrevistasEmp('lista')">
+                                    <i class="bi bi-list-ul me-1"></i>Lista
+                                </button>
+                                <button type="button" class="btn btn-outline-primary" id="btnVistaCalEntEmp" onclick="cambiarVistaEntrevistasEmp('calendario')">
+                                    <i class="bi bi-calendar3 me-1"></i>Calendario
+                                </button>
+                            </div>
                             <div class="search-box-custom" style="max-width: 240px;">
                                 <i class="bi bi-search search-icon"></i>
                                 <input type="text" id="buscarEntrevistaEmpresa" class="form-control" placeholder="Buscar estudiante o puesto..." oninput="filtrarEntrevistasEmpresa()">
@@ -1130,6 +1146,10 @@
                         </div>
                     </div>
                     <div class="propath-card-body">
+                        <div id="contenedorCalendarioEntEmp" class="d-none mb-3">
+                            <div id="calendarioEntrevistasEmp"></div>
+                        </div>
+                        <div id="contenedorListaEntEmp">
                         <% if (misEntrevistas.isEmpty()) { %>
                         <div class="text-center py-5 text-muted">
                             <i class="bi bi-calendar2-x fs-1 d-block mb-2"></i>
@@ -1235,6 +1255,7 @@
                             <% } %>
                         </div>
                         <% } %>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -1408,6 +1429,8 @@
                     </div>
                 </div>
             </section>
+
+            <%@include file="/includes/seccion-mi-actividad.jsp"%>
         </div>
     </main>
 </div>
@@ -3366,9 +3389,46 @@ window.abrirEntrevista = abrirEntrevista;
 window.editarEntrevista = editarEntrevista;
 window.cambiarModalidadEntrevista = cambiarModalidadEntrevista;
 </script>
-<script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
 <script type="module" src="${pageContext.request.contextPath}/js/script.js"></script>
 <%@include file="/includes/modal-cambio-correo.jsp"%>
+<script src="${pageContext.request.contextPath}/js/csrf-protection.js"></script>
+<script src="${pageContext.request.contextPath}/js/mejoras-grupos-3-4.js"></script>
+<script>
+const eventosCalendarioEmp = [
+<% for (int idxEn = 0; idxEn < misEntrevistas.size(); idxEn++) {
+    Entrevista enCal = misEntrevistas.get(idxEn);
+    String fCal = enCal.getFecha() != null ? enCal.getFecha().replace("\"", "\\\"") : "";
+    String hCal = enCal.getHora() != null ? enCal.getHora().replace("\"", "\\\"") : "";
+    String tCal = enCal.getEstudiante() != null ? enCal.getEstudiante().replace("\\", "\\\\").replace("\"", "\\\"") : "Postulante";
+    String eCal = enCal.getOferta() != null ? enCal.getOferta().replace("\\", "\\\\").replace("\"", "\\\"") : "";
+    String mCal = enCal.getModalidad() != null ? enCal.getModalidad().replace("\"", "\\\"") : "";
+    String lCal = enCal.getEnlaceLugar() != null ? enCal.getEnlaceLugar().replace("\\", "\\\\").replace("\"", "\\\"") : "";
+    String sCal = enCal.getEstado() != null ? enCal.getEstado().replace("\"", "\\\"") : "PROGRAMADA";
+    String oCal = enCal.getObservaciones() != null ? enCal.getObservaciones().replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ").replace("\r", " ") : "";
+%>
+    <%= idxEn > 0 ? "," : "" %>{ fecha: "<%= fCal %>", hora: "<%= hCal %>", titulo: "<%= tCal %>", subtitulo: "<%= eCal %>", modalidad: "<%= mCal %>", lugar: "<%= lCal %>", estado: "<%= sCal %>", observaciones: "<%= oCal %>" }
+<% } %>
+];
+
+function cambiarVistaEntrevistasEmp(modo) {
+    const listaEl = document.getElementById('contenedorListaEntEmp');
+    const calEl = document.getElementById('contenedorCalendarioEntEmp');
+    const btnL = document.getElementById('btnVistaListaEntEmp');
+    const btnC = document.getElementById('btnVistaCalEntEmp');
+    const esCal = (modo === 'calendario');
+    if (listaEl) listaEl.classList.toggle('d-none', esCal);
+    if (calEl) calEl.classList.toggle('d-none', !esCal);
+    if (btnL) { btnL.classList.toggle('btn-primary', !esCal); btnL.classList.toggle('btn-outline-primary', esCal); }
+    if (btnC) { btnC.classList.toggle('btn-primary', esCal); btnC.classList.toggle('btn-outline-primary', !esCal); }
+    if (esCal && window.ProPathCalendario) {
+        window.ProPathCalendario.init('calendarioEntrevistasEmp', eventosCalendarioEmp, function (ev) {
+            alert('Postulante: ' + ev.titulo + '\nOferta: ' + ev.subtitulo + '\nFecha: ' + ev.fecha + ' ' + ev.hora + '\nModalidad: ' + ev.modalidad + '\nLugar/Enlace: ' + ev.lugar + '\nEstado: ' + ev.estado + (ev.observaciones ? '\nObs: ' + ev.observaciones : ''));
+        });
+    }
+}
+window.cambiarVistaEntrevistasEmp = cambiarVistaEntrevistasEmp;
+</script>
 <script src="${pageContext.request.contextPath}/js/verificacion-correo-perfil.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {

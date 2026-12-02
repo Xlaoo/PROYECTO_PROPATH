@@ -216,6 +216,16 @@ public class EntrevistaServlet extends HttpServlet {
                 existente.setObservaciones(observaciones == null ? "" : observaciones.trim());
 
                 boolean ok = entrevistaDAO.actualizar(existente);
+                if (ok) {
+                    com.propath.modelo.Estudiante estNotif = new com.propath.dao.EstudianteDAO().obtenerPorId(p.getIdEstudiante());
+                    if (estNotif != null && estNotif.getCorreo() != null && !estNotif.getCorreo().isBlank()) {
+                        com.propath.servicio.ServicioCorreo.notificarEntrevistaAsync(
+                                estNotif.getCorreo(), estNotif.getNombreCompleto(),
+                                p.getOferta(), p.getEmpresa(),
+                                existente.getFecha(), existente.getHora(),
+                                existente.getModalidad(), existente.getEnlaceLugar(), true);
+                    }
+                }
                 volver(req, res, ok ? "exito" : "error",
                         ok ? "entrevista_guardada" : "Error al actualizar la entrevista.");
             } else if ("crear".equalsIgnoreCase(accion)) {
@@ -233,6 +243,20 @@ public class EntrevistaServlet extends HttpServlet {
                 nueva.setObservaciones(observaciones == null ? "" : observaciones.trim());
 
                 int idGen = entrevistaDAO.crear(nueva);
+                if (idGen > 0) {
+                    com.propath.dao.HistorialActividadDAO.registrar(
+                            usuario.getId(), "EMPRESA", "ENTREVISTAS", "PROGRAMAR_ENTREVISTA",
+                            "Programó entrevista #" + idGen + " para postulación #" + idPostulacion + " (" + nueva.getFecha() + " " + nueva.getHora() + ")",
+                            req.getRemoteAddr());
+                    com.propath.modelo.Estudiante estNotif = new com.propath.dao.EstudianteDAO().obtenerPorId(p.getIdEstudiante());
+                    if (estNotif != null && estNotif.getCorreo() != null && !estNotif.getCorreo().isBlank()) {
+                        com.propath.servicio.ServicioCorreo.notificarEntrevistaAsync(
+                                estNotif.getCorreo(), estNotif.getNombreCompleto(),
+                                p.getOferta(), p.getEmpresa(),
+                                nueva.getFecha(), nueva.getHora(),
+                                nueva.getModalidad(), nueva.getEnlaceLugar(), false);
+                    }
+                }
                 volver(req, res, idGen > 0 ? "exito" : "error",
                         idGen > 0 ? "entrevista_guardada" : "Error al crear la entrevista.");
             } else {

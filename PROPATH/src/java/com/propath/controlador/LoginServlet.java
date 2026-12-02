@@ -1,5 +1,6 @@
 package com.propath.controlador;
 
+import com.propath.dao.ControlIntentosLoginDAO;
 import com.propath.dao.UsuarioDAO;
 import com.propath.modelo.Usuario;
 import com.propath.servicio.DesafioSeguridadServicio;
@@ -36,7 +37,7 @@ public class LoginServlet extends HttpServlet {
         if (session != null && session.getAttribute("usuarioLogueado") != null) {
             String rol = (String) session.getAttribute("rol");
             if ("ADMIN".equalsIgnoreCase(rol)) {
-                response.sendRedirect(request.getContextPath() + "/admin/dashboard.jsp");
+                response.sendRedirect(request.getContextPath() + "/admin/dashboard");
                 return;
             } else if ("ESTUDIANTE".equalsIgnoreCase(rol)) {
                 response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp");
@@ -79,13 +80,33 @@ public class LoginServlet extends HttpServlet {
             return;
         }
 
+        ControlIntentosLoginDAO controlLoginDAO = new ControlIntentosLoginDAO();
+        long segBloqueo = controlLoginDAO.obtenerSegundosBloqueoRestantes(correo);
+        if (segBloqueo > 0) {
+            long mins = (segBloqueo + 59) / 60;
+            manejarError(request, response,
+                    "Demasiados intentos fallidos. Tu acceso está bloqueado temporalmente por " + mins + " minuto(s).",
+                    correo, esAjax);
+            return;
+        }
+
+        String ip = obtenerIpCliente(request);
         UsuarioDAO usuarioDAO = new UsuarioDAO();
         Usuario usuario = usuarioDAO.autenticar(correo, contrasena);
 
         if (usuario == null) {
-            manejarError(request, response, "Correo o contraseña incorrectos.", correo, esAjax);
+            int intentos = controlLoginDAO.registrarIntentoFallido(correo, ip);
+            int restantes = Math.max(0, ControlIntentosLoginDAO.MAX_INTENTOS_FALLIDOS - intentos);
+            String msgError = (restantes == 0)
+                    ? "Has superado el límite de intentos fallidos. Tu acceso fue bloqueado por "
+                            + ControlIntentosLoginDAO.MINUTOS_BLOQUEO + " minutos."
+                    : "Correo o contraseña incorrectos. Te quedan " + restantes + " intento(s) antes del bloqueo temporal.";
+            manejarError(request, response, msgError, correo, esAjax);
             return;
         }
+
+        // Credenciales válidas: limpiar contador de intentos fallidos en BD
+        controlLoginDAO.limpiarIntentos(correo);
 
         // Validación estricta del estado de la cuenta en el servidor
         String estado = usuario.getEstado() != null ? usuario.getEstado().trim().toUpperCase(Locale.ROOT) : "INACTIVO";
@@ -107,7 +128,6 @@ public class LoginServlet extends HttpServlet {
         }
 
         // Credenciales correctas y SMTP configurado: Generar desafío de doble factor (2FA) y enviar código por correo
-        String ip = obtenerIpCliente(request);
         ResultadoSolicitud desafio = DesafioSeguridadServicio.solicitarODesafiar(
                 usuario.getCorreo(), PropositoDesafio.LOGIN, usuario.getId(), usuario.getNombre(), ip
         );
@@ -208,6 +228,10 @@ public class LoginServlet extends HttpServlet {
         session.setAttribute("rol", usuario.getRol());
         session.setAttribute("nombreUsuario", usuario.getNombre());
         session.setAttribute("correoUsuario", usuario.getCorreo());
+
+        com.propath.dao.HistorialActividadDAO.registrar(
+                usuario.getId(), usuario.getRol(), "AUTENTICACION", "INICIO_SESION",
+                "Inicio de sesión exitoso (" + usuario.getCorreo() + ")", obtenerIpCliente(request));
 
         byte[] csrfBytes = new byte[24];
         RANDOM.nextBytes(csrfBytes);

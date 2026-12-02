@@ -50,14 +50,14 @@
 
             
             <a class="nav-link-admin <%= "ofertas".equals(activePage) ? "active" : "" %>" 
-               href="${pageContext.request.contextPath}/admin/ofertas.jsp">
+               href="${pageContext.request.contextPath}/admin/ofertas">
                 <i class="bi bi-briefcase-fill"></i>
                 <span>Ofertas</span>
             </a>
 
             
             <a class="nav-link-admin <%= "postulaciones".equals(activePage) ? "active" : "" %>" 
-               href="${pageContext.request.contextPath}/admin/postulaciones.jsp">
+               href="${pageContext.request.contextPath}/admin/postulaciones">
                 <i class="bi bi-file-earmark-person-fill"></i>
                 <span>Postulaciones</span>
             </a>
@@ -77,15 +77,27 @@
             </a>
 
             <a class="nav-link-admin <%= "catalogos".equals(activePage) ? "active" : "" %>" 
-               href="${pageContext.request.contextPath}/admin/catalogos.jsp">
+               href="${pageContext.request.contextPath}/admin/catalogos">
                 <i class="bi bi-journal-bookmark-fill"></i>
                 <span>Catálogos</span>
             </a>
 
             <a class="nav-link-admin <%= "soporte".equals(activePage) ? "active" : "" %>" 
-               href="${pageContext.request.contextPath}/admin/soporte.jsp">
+               href="${pageContext.request.contextPath}/admin/soporte">
                 <i class="bi bi-headset"></i>
                 <span>Soporte Empresas</span>
+            </a>
+
+            <a class="nav-link-admin <%= "reportes-ofertas".equals(activePage) ? "active" : "" %>" 
+               href="${pageContext.request.contextPath}/admin/reportes-ofertas">
+                <i class="bi bi-shield-exclamation"></i>
+                <span>Reportes Ofertas</span>
+            </a>
+
+            <a class="nav-link-admin <%= "historial".equals(activePage) ? "active" : "" %>" 
+               href="${pageContext.request.contextPath}/admin/historial">
+                <i class="bi bi-clock-history"></i>
+                <span>Historial Actividad</span>
             </a>
         </nav>
     </div>
@@ -99,3 +111,4 @@
         </a>
     </div>
 </aside>
+<script src="${pageContext.request.contextPath}/js/csrf-protection.js"></script>

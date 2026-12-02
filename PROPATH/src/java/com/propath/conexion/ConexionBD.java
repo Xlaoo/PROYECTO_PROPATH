@@ -1,14 +1,22 @@
 package com.propath.conexion;
 
 import java.io.InputStream;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Properties;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class ConexionBD {
+
+    private static final int MAX_POOL_IDLE = 15;
+    private static final BlockingQueue<Connection> POOL = new ArrayBlockingQueue<>(MAX_POOL_IDLE);
 
     private static String driver = "com.mysql.cj.jdbc.Driver";
     private static String url = "jdbc:mysql://localhost:3306/propath_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
@@ -62,8 +70,90 @@ public final class ConexionBD {
         }
     }
 
+    /**
+     * Obtiene una conexión reutilizable desde el pool JDBC interno.
+     * Al invocar {@code close()} sobre la conexión devuelta (por ejemplo en try-with-resources),
+     * esta regresa al pool de forma transparente para ser reutilizada en la siguiente consulta.
+     */
     public static Connection getConexion() throws SQLException {
-        return DriverManager.getConnection(url, user, password);
+        Connection fisica = null;
+        while ((fisica = POOL.poll()) != null) {
+            try {
+                if (!fisica.isClosed() && fisica.isValid(2)) {
+                    break;
+                }
+            } catch (SQLException ignored) {
+            }
+            cerrarFisica(fisica);
+            fisica = null;
+        }
+        if (fisica == null) {
+            fisica = DriverManager.getConnection(url, user, password);
+        }
+        return envolverConPool(fisica);
+    }
+
+    private static Connection envolverConPool(Connection fisica) {
+        AtomicBoolean devuelta = new AtomicBoolean(false);
+        return (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(),
+                new Class<?>[] { Connection.class },
+                (proxy, method, args) -> {
+                    String name = method.getName();
+                    if ("close".equals(name)) {
+                        if (devuelta.compareAndSet(false, true)) {
+                            devolverAlPool(fisica);
+                        }
+                        return null;
+                    }
+                    if ("isClosed".equals(name)) {
+                        return devuelta.get() || fisica.isClosed();
+                    }
+                    try {
+                        return method.invoke(fisica, args);
+                    } catch (InvocationTargetException e) {
+                        throw e.getTargetException();
+                    }
+                });
+    }
+
+    private static void devolverAlPool(Connection fisica) {
+        if (fisica == null) return;
+        try {
+            if (fisica.isClosed()) return;
+            if (!fisica.getAutoCommit()) {
+                try {
+                    fisica.rollback();
+                } catch (SQLException ignored) {
+                }
+                fisica.setAutoCommit(true);
+            }
+            if (!POOL.offer(fisica)) {
+                cerrarFisica(fisica);
+            }
+        } catch (SQLException e) {
+            cerrarFisica(fisica);
+        }
+    }
+
+    private static void cerrarFisica(Connection fisica) {
+        if (fisica != null) {
+            try {
+                fisica.close();
+            } catch (SQLException ignored) {
+            }
+        }
+    }
+
+    public static int getConexionesEnPool() {
+        return POOL.size();
+    }
+
+    public static void cerrarPool() {
+        Connection c;
+        while ((c = POOL.poll()) != null) {
+            cerrarFisica(c);
+        }
     }
 
     public static void cerrar(Connection conexion) {

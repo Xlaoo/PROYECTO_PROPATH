@@ -1,15 +1,22 @@
 package com.propath.controlador;
 
 import com.propath.dao.AdminDAO;
+import com.propath.dao.CatalogoDAO;
 import com.propath.dao.EmpresaDAO;
 import com.propath.dao.EstudianteDAO;
+import com.propath.dao.HistorialActividadDAO;
+import com.propath.dao.ReporteOfertaDAO;
 import com.propath.dao.UsuarioDAO;
 import com.propath.dto.DashboardAdministradoresDTO;
 import com.propath.dto.DashboardEmpresasDTO;
 import com.propath.dto.DashboardEstudiantesDTO;
+import com.propath.modelo.ActividadHistorial;
 import com.propath.modelo.Administrador;
+import com.propath.modelo.Carrera;
 import com.propath.modelo.Empresa;
 import com.propath.modelo.Estudiante;
+import com.propath.modelo.ReporteOferta;
+import com.propath.modelo.Universidad;
 import com.propath.modelo.Usuario;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -36,10 +43,16 @@ import java.util.Map;
     "/admin/estudiantes/dashboard",
     "/admin/empresas",
     "/admin/empresas/dashboard",
+    "/admin/ofertas",
+    "/admin/postulaciones",
     "/admin/administradores",
     "/admin/administradores/dashboard",
     "/admin/usuarios",
     "/admin/reporte-usuarios",
+    "/admin/catalogos",
+    "/admin/soporte",
+    "/admin/reportes-ofertas",
+    "/admin/historial",
     "/admin/api/estudiantes-dashboard",
     "/admin/api/empresas-dashboard",
     "/admin/api/administradores-dashboard"
@@ -118,10 +131,25 @@ public class AdminServlet extends HttpServlet {
             mostrarEstudiantes(request, response);
         } else if (path.endsWith("/empresas")) {
             mostrarEmpresas(request, response);
+        } else if (path.endsWith("/ofertas")) {
+            request.setAttribute("activePage", "ofertas");
+            request.getRequestDispatcher("/admin/ofertas.jsp").forward(request, response);
+        } else if (path.endsWith("/postulaciones")) {
+            request.setAttribute("activePage", "postulaciones");
+            request.getRequestDispatcher("/admin/postulaciones.jsp").forward(request, response);
         } else if (path.endsWith("/usuarios")) {
             mostrarUsuarios(request, response);
         } else if (path.endsWith("/reporte-usuarios")) {
             mostrarReporteUsuarios(request, response, usuarioLogueado);
+        } else if (path.endsWith("/catalogos")) {
+            mostrarCatalogos(request, response);
+        } else if (path.endsWith("/soporte")) {
+            request.setAttribute("activePage", "soporte");
+            request.getRequestDispatcher("/admin/soporte.jsp").forward(request, response);
+        } else if (path.endsWith("/reportes-ofertas")) {
+            mostrarReportesOfertas(request, response);
+        } else if (path.endsWith("/historial")) {
+            mostrarHistorial(request, response);
         } else {
             response.sendRedirect(request.getContextPath() + "/admin/dashboard");
         }
@@ -336,6 +364,61 @@ public class AdminServlet extends HttpServlet {
         request.setAttribute("activePage", "usuarios");
 
         request.getRequestDispatcher("/admin/reporte-usuarios.jsp").forward(request, response);
+    }
+
+    private void mostrarCatalogos(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        CatalogoDAO catalogoDAO = new CatalogoDAO();
+        List<Universidad> universidades = catalogoDAO.listarTodasUniversidades();
+        List<Carrera> carreras = catalogoDAO.listarTodasCarreras();
+
+        request.setAttribute("universidades", universidades);
+        request.setAttribute("carreras", carreras);
+        request.setAttribute("activePage", "catalogos");
+        request.getRequestDispatcher("/admin/catalogos.jsp").forward(request, response);
+    }
+
+    private void mostrarReportesOfertas(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        String filtroEstado = request.getParameter("estado");
+        if (filtroEstado == null || filtroEstado.trim().isEmpty()) {
+            filtroEstado = "TODOS";
+        }
+        ReporteOfertaDAO reporteDAO = new ReporteOfertaDAO();
+        List<ReporteOferta> reportes = reporteDAO.listarTodos(filtroEstado);
+        int pendientes = reporteDAO.contarPendientes();
+
+        request.setAttribute("filtroEstado", filtroEstado);
+        request.setAttribute("reportes", reportes);
+        request.setAttribute("pendientes", pendientes);
+        request.setAttribute("activePage", "reportes-ofertas");
+        request.getRequestDispatcher("/admin/reportes-ofertas.jsp").forward(request, response);
+    }
+
+    private void mostrarHistorial(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        String filtroRol = request.getParameter("rol");
+        String filtroModulo = request.getParameter("modulo");
+        String busqueda = request.getParameter("busqueda");
+        if (filtroRol == null || filtroRol.trim().isEmpty()) {
+            filtroRol = "TODOS";
+        }
+        if (filtroModulo == null || filtroModulo.trim().isEmpty()) {
+            filtroModulo = "TODOS";
+        }
+        if (busqueda == null) {
+            busqueda = "";
+        }
+
+        HistorialActividadDAO histDAO = new HistorialActividadDAO();
+        List<ActividadHistorial> actividades = histDAO.listarGlobal(filtroRol, filtroModulo, busqueda, 150);
+
+        request.setAttribute("filtroRol", filtroRol);
+        request.setAttribute("filtroModulo", filtroModulo);
+        request.setAttribute("busqueda", busqueda);
+        request.setAttribute("actividades", actividades);
+        request.setAttribute("activePage", "historial");
+        request.getRequestDispatcher("/admin/historial.jsp").forward(request, response);
     }
 
     /**

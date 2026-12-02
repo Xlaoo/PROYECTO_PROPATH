@@ -392,7 +392,7 @@ public class UsuarioDAO {
                 return false;
             }
 
-            // CÃƒÂ³digo vÃƒÂ¡lido: Marcar como USADO y actualizar el correo del usuario
+            // Código válido: Marcar como USADO y actualizar el correo del usuario
             try (PreparedStatement psUsado = conn.prepareStatement("UPDATE codigos_verificacion_correo SET estado = 'USADO' WHERE id_codigo = ?")) {
                 psUsado.setInt(1, idCodigo);
                 psUsado.executeUpdate();

@@ -341,6 +341,11 @@ public class ChatDAO {
             return false;
         }
 
+        ConversacionSoporte conv = obtenerConversacionSoporte(idConversacion);
+        if (conv == null || !"ABIERTA".equalsIgnoreCase(conv.getEstado())) {
+            return false;
+        }
+
         String sqlMsg = "INSERT INTO chat_soporte_mensajes (id_conversacion, remitente_tipo, remitente_id, nombre_remitente, mensaje, leido) "
                       + "VALUES (?, ?, ?, ?, ?, FALSE)";
         String sqlTouch = "UPDATE chat_soporte_conversaciones SET fecha_actualizacion = CURRENT_TIMESTAMP WHERE id_conversacion = ?";

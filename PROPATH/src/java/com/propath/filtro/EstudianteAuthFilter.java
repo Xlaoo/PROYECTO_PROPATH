@@ -40,9 +40,18 @@ public class EstudianteAuthFilter implements Filter {
                     String rol = usuario.getRol();
                     String estado = usuario.getEstado();
 
-                    if (("ESTUDIANTE".equalsIgnoreCase(rol) || "ADMIN".equalsIgnoreCase(rol))
-                            && "ACTIVO".equalsIgnoreCase(estado)) {
-                        autorizado = true;
+                    if ("ESTUDIANTE".equalsIgnoreCase(rol) || "ADMIN".equalsIgnoreCase(rol)) {
+                        com.propath.dao.UsuarioDAO usuarioDAO = new com.propath.dao.UsuarioDAO();
+                        String estadoActual = usuarioDAO.obtenerEstadoPorId(usuario.getId());
+                        if ("ACTIVO".equalsIgnoreCase(estadoActual)) {
+                            usuario.setEstado(estadoActual);
+                            autorizado = true;
+                        } else {
+                            try {
+                                session.invalidate();
+                            } catch (Exception ignored) {
+                            }
+                        }
                     }
                 }
             }
@@ -51,6 +60,15 @@ public class EstudianteAuthFilter implements Filter {
         if (autorizado) {
             chain.doFilter(request, response);
         } else {
+            String uri = httpRequest.getRequestURI();
+            boolean esAjax = "XMLHttpRequest".equalsIgnoreCase(httpRequest.getHeader("X-Requested-With"))
+                    || (uri != null && uri.contains("/estudiante/chat"));
+            if (esAjax) {
+                httpResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                httpResponse.setContentType("application/json;charset=UTF-8");
+                httpResponse.getWriter().write("{\"exito\":false,\"sesionExpirada\":true,\"mensaje\":\"Sesión no válida o cuenta inactiva.\"}");
+                return;
+            }
             httpResponse.sendRedirect(httpRequest.getContextPath() + "/login.jsp?error=no_autorizado");
         }
     }

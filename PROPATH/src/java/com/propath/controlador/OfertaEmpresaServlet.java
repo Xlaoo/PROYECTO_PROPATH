@@ -640,6 +640,14 @@ public class OfertaEmpresaServlet extends HttpServlet {
             boolean actualizado = postulacionDAO.evaluar(id, estado.toUpperCase(), motivoRechazo);
 
             if (actualizado) {
+                if ("SELECCIONADO".equalsIgnoreCase(estado) || "NO_SELECCIONADO".equalsIgnoreCase(estado)) {
+                    com.propath.modelo.Estudiante estNotif = new com.propath.dao.EstudianteDAO().obtenerPorId(p.getIdEstudiante());
+                    if (estNotif != null && estNotif.getCorreo() != null && !estNotif.getCorreo().isBlank()) {
+                        com.propath.servicio.ServicioCorreo.notificarEstadoPostulacionAsync(
+                                estNotif.getCorreo(), estNotif.getNombreCompleto(),
+                                p.getOferta(), p.getEmpresa(), estado.toUpperCase(), motivoRechazo);
+                    }
+                }
                 redirectDashboard(request, response, "exito", "estado_actualizado", "postulantes");
             } else {
                 redirectDashboard(request, response, "error", "No se pudo actualizar la postulación.", "postulantes");
@@ -712,6 +720,7 @@ public class OfertaEmpresaServlet extends HttpServlet {
 
             if (idGenerado > 0) {
                 String[] carrerasArr = request.getParameterValues("carrerasSeleccionadas");
+                java.util.List<String> carrerasParaCorreo = new java.util.ArrayList<>();
                 if (carrerasArr != null && carrerasArr.length > 0) {
                     java.util.List<Integer> idCarreras = new java.util.ArrayList<>();
                     for (String cIdStr : carrerasArr) {
@@ -721,6 +730,31 @@ public class OfertaEmpresaServlet extends HttpServlet {
                     }
                     catalogoDAO.sincronizarCarrerasOferta(idGenerado, idCarreras, carrera.trim());
                 }
+                if (carrera != null && !carrera.trim().isEmpty()) {
+                    for (String parte : carrera.split(",")) {
+                        if (!parte.trim().isEmpty()) {
+                            carrerasParaCorreo.add(parte.trim());
+                        }
+                    }
+                }
+                // Mejora 9: Notificar por correo a estudiantes activos cuya carrera coincide
+                java.util.List<com.propath.modelo.Estudiante> estCompatibles =
+                        new com.propath.dao.EstudianteDAO().listarActivosPorCarreras(carrerasParaCorreo);
+                if (!estCompatibles.isEmpty()) {
+                    Empresa empNotif = empresaDAO.obtenerPorId(idEmpresa);
+                    String nomEmp = (empNotif != null && empNotif.getRazonSocial() != null)
+                            ? empNotif.getRazonSocial()
+                            : usuario.getNombre();
+                    com.propath.servicio.ServicioCorreo.notificarNuevaOfertaAsync(
+                            estCompatibles, nuevaOferta.getTitulo(), nomEmp,
+                            nuevaOferta.getCarrera(), nuevaOferta.getModalidad(),
+                            nuevaOferta.getRemuneracion(), nuevaOferta.getUbicacion());
+                }
+                // Mejora 8: Registrar actividad
+                com.propath.dao.HistorialActividadDAO.registrar(
+                        usuario.getId(), "EMPRESA", "OFERTAS", "PUBLICAR_OFERTA",
+                        "Publicó la oferta #" + idGenerado + ": " + nuevaOferta.getTitulo(),
+                        request.getRemoteAddr());
                 redirectDashboard(request, response, "exito", "publicada", "ofertas");
                 return;
             } else {

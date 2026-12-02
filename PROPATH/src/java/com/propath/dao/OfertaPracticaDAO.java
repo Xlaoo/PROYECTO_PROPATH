@@ -31,6 +31,7 @@ public class OfertaPracticaDAO {
                    + "o.modalidad, o.vacantes, o.fecha_publicacion, o.fecha_limite, o.estado, o.ubicacion, o.remuneracion, "
                    + "o.ciclo_convocatoria, "
                    + "e.razon_social AS empresa, "
+                   + "(SELECT GROUP_CONCAT(cc.nombre ORDER BY cc.nombre SEPARATOR '||') FROM oferta_carreras oc INNER JOIN catalogo_carreras cc ON oc.id_carrera = cc.id_carrera WHERE oc.id_oferta = o.id_oferta) AS carreras_catalogo, "
                    + "(SELECT COUNT(*) FROM postulaciones p WHERE p.id_oferta = o.id_oferta AND p.ciclo_convocatoria = o.ciclo_convocatoria) AS total_postulaciones "
                    + "FROM ofertas_practicas o "
                    + "INNER JOIN empresas e ON o.id_empresa = e.id_empresa "
@@ -56,6 +57,7 @@ public class OfertaPracticaDAO {
                    + "o.modalidad, o.vacantes, o.fecha_publicacion, o.fecha_limite, o.estado, o.ubicacion, o.remuneracion, "
                    + "o.ciclo_convocatoria, "
                    + "e.razon_social AS empresa, "
+                   + "(SELECT GROUP_CONCAT(cc.nombre ORDER BY cc.nombre SEPARATOR '||') FROM oferta_carreras oc INNER JOIN catalogo_carreras cc ON oc.id_carrera = cc.id_carrera WHERE oc.id_oferta = o.id_oferta) AS carreras_catalogo, "
                    + "(SELECT COUNT(*) FROM postulaciones p WHERE p.id_oferta = o.id_oferta AND p.ciclo_convocatoria = o.ciclo_convocatoria) AS total_postulaciones "
                    + "FROM ofertas_practicas o "
                    + "INNER JOIN empresas e ON o.id_empresa = e.id_empresa "
@@ -84,6 +86,7 @@ public class OfertaPracticaDAO {
                    + "o.modalidad, o.vacantes, o.fecha_publicacion, o.fecha_limite, o.estado, o.ubicacion, o.remuneracion, "
                    + "o.ciclo_convocatoria, "
                    + "e.razon_social AS empresa, "
+                   + "(SELECT GROUP_CONCAT(cc.nombre ORDER BY cc.nombre SEPARATOR '||') FROM oferta_carreras oc INNER JOIN catalogo_carreras cc ON oc.id_carrera = cc.id_carrera WHERE oc.id_oferta = o.id_oferta) AS carreras_catalogo, "
                    + "(SELECT COUNT(*) FROM postulaciones p WHERE p.id_oferta = o.id_oferta AND p.ciclo_convocatoria = o.ciclo_convocatoria) AS total_postulaciones "
                    + "FROM ofertas_practicas o "
                    + "INNER JOIN empresas e ON o.id_empresa = e.id_empresa "
@@ -110,6 +113,7 @@ public class OfertaPracticaDAO {
                    + "o.modalidad, o.vacantes, o.fecha_publicacion, o.fecha_limite, o.estado, o.ubicacion, o.remuneracion, "
                    + "o.ciclo_convocatoria, "
                    + "e.razon_social AS empresa, "
+                   + "(SELECT GROUP_CONCAT(cc.nombre ORDER BY cc.nombre SEPARATOR '||') FROM oferta_carreras oc INNER JOIN catalogo_carreras cc ON oc.id_carrera = cc.id_carrera WHERE oc.id_oferta = o.id_oferta) AS carreras_catalogo, "
                    + "(SELECT COUNT(*) FROM postulaciones p WHERE p.id_oferta = o.id_oferta AND p.ciclo_convocatoria = o.ciclo_convocatoria) AS total_postulaciones "
                    + "FROM ofertas_practicas o "
                    + "INNER JOIN empresas e ON o.id_empresa = e.id_empresa "
@@ -309,6 +313,10 @@ public class OfertaPracticaDAO {
         }
         try {
             o.setCicloConvocatoria(rs.getInt("ciclo_convocatoria"));
+        } catch (SQLException ignored) {
+        }
+        try {
+            o.setCarrerasCatalogo(rs.getString("carreras_catalogo"));
         } catch (SQLException ignored) {
         }
         return o;

@@ -639,7 +639,7 @@ badge.className = 'badge-status ' +
             window.ejecutarGuardarEditarEstudiante = ejecutarGuardarEditarEstudiante;
             window.eliminarEstudiante = eliminarEstudiante;
         </script>
-        <script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
         <script type="module" src="${pageContext.request.contextPath}/js/script.js"></script>
     </body>
 </html>

@@ -522,7 +522,7 @@ public class EstudianteDAO {
 
     /**
      * Obtiene el DTO completo del Dashboard de Estudiantes con sus segmentadores,
-     * indicadores KPI, mapas de distribuciÃƒÂ³n y lista de postulantes filtrados.
+     * indicadores KPI, mapas de distribución y lista de postulantes filtrados.
      */
     public DashboardEstudiantesDTO obtenerDashboardEstudiantes(
             String universidad, String carrera, int ciclo,
@@ -550,7 +550,7 @@ public class EstudianteDAO {
         dto.setFiltrosActivos(filtrosActivos);
 
         try (Connection conn = ConexionBD.getConexion()) {
-            // 1. Opciones dinÃƒÂ¡micas para selects de Universidad y Carrera
+            // 1. Opciones dinámicas para selects de Universidad y Carrera
             List<String> opcionesUniv = new ArrayList<>();
             String sqlUniv = "SELECT DISTINCT TRIM(universidad) AS u FROM estudiantes WHERE universidad IS NOT NULL AND TRIM(universidad) != '' ORDER BY 1";
             try (PreparedStatement psU = conn.prepareStatement(sqlUniv);
@@ -692,7 +692,7 @@ public class EstudianteDAO {
                             est.setCv("doc");
                         }
 
-                        // MÃƒÂ©tricas
+                        // Métricas
                         String st = est.getEstado() != null ? est.getEstado().toUpperCase() : "ACTIVO";
                         if ("ACTIVO".equals(st)) {
                             activos++;
@@ -769,7 +769,7 @@ public class EstudianteDAO {
             dto.setDistribucionEstados(mapEstado);
             dto.setDistribucionCv(mapCv);
 
-            // Formatear meses en espaÃƒÂ±ol
+            // Formatear meses en español
             Map<String, Integer> tendenciaFormateada = new LinkedHashMap<>();
             String[] nombresMeses = {"Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Set", "Oct", "Nov", "Dic"};
             for (Map.Entry<String, Integer> entry : mapMeses.entrySet()) {
@@ -792,6 +792,54 @@ public class EstudianteDAO {
         }
 
         return dto;
+    }
+
+    /**
+     * Lista estudiantes activos cuya carrera coincide con alguno de los términos de carrera
+     * de una nueva oferta (usado para notificaciones por correo — Mejora 9).
+     */
+    public List<Estudiante> listarActivosPorCarreras(List<String> carreras) {
+        List<Estudiante> lista = new ArrayList<>();
+        if (carreras == null || carreras.isEmpty()) {
+            return lista;
+        }
+        List<String> limpias = new ArrayList<>();
+        for (String c : carreras) {
+            if (c != null && !c.trim().isEmpty()) {
+                limpias.add(c.trim());
+            }
+        }
+        if (limpias.isEmpty()) {
+            return lista;
+        }
+
+        StringBuilder sql = new StringBuilder();
+        sql.append("SELECT e.id_estudiante, e.id_usuario, e.dni, e.nombres, e.apellidos, u.correo, ")
+           .append("e.universidad, e.carrera, e.ciclo, e.telefono, e.cv, e.foto_perfil, u.estado ")
+           .append("FROM estudiantes e ")
+           .append("INNER JOIN usuarios u ON e.id_usuario = u.id_usuario ")
+           .append("WHERE u.estado = 'ACTIVO' AND u.correo IS NOT NULL AND u.correo <> '' AND (");
+
+        for (int i = 0; i < limpias.size(); i++) {
+            if (i > 0) sql.append(" OR ");
+            sql.append("LOWER(e.carrera) LIKE ?");
+        }
+        sql.append(") LIMIT 50");
+
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            for (int i = 0; i < limpias.size(); i++) {
+                ps.setString(i + 1, "%" + limpias.get(i).toLowerCase() + "%");
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearEstudiante(rs));
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return lista;
     }
 
     private Estudiante mapearEstudiante(ResultSet rs) throws SQLException {

@@ -4,6 +4,7 @@ import com.propath.dao.ChatDAO;
 import com.propath.dao.EmpresaDAO;
 import com.propath.dao.EstudianteDAO;
 import com.propath.dao.PostulacionDAO;
+import com.propath.dao.UsuarioDAO;
 import com.propath.modelo.ConversacionSoporte;
 import com.propath.modelo.Empresa;
 import com.propath.modelo.Estudiante;
@@ -28,6 +29,7 @@ public class ChatServlet extends HttpServlet {
     private final PostulacionDAO postulacionDAO = new PostulacionDAO();
     private final EstudianteDAO estudianteDAO = new EstudianteDAO();
     private final EmpresaDAO empresaDAO = new EmpresaDAO();
+    private final UsuarioDAO usuarioDAO = new UsuarioDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -37,13 +39,7 @@ public class ChatServlet extends HttpServlet {
         PrintWriter out = response.getWriter();
 
         HttpSession session = request.getSession(false);
-        Usuario usuario = null;
-        if (session != null) {
-            usuario = (Usuario) session.getAttribute("usuarioLogueado");
-            if (usuario == null) {
-                usuario = (Usuario) session.getAttribute("usuario");
-            }
-        }
+        Usuario usuario = obtenerUsuarioAutenticadoActivo(session);
         if (usuario == null) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             out.print("{\"exito\":false,\"error\":\"Sesión no válida o expirada.\",\"sesionExpirada\":true}");
@@ -75,16 +71,16 @@ public class ChatServlet extends HttpServlet {
                         if (est != null && est.getId() == post.getIdEstudiante()) {
                             tienePermiso = true;
                             remitenteId = est.getId();
-                            // Marcar mensajes de la empresa como leídos
-                            chatDAO.marcarMensajesLeidosPostulacion(idPostulacion, "EMPRESA");
+                            // Marcar como leídos los mensajes enviados por la otra parte (EMPRESA)
+                            chatDAO.marcarMensajesLeidosPostulacion(idPostulacion, "ESTUDIANTE");
                         }
                     } else if ("EMPRESA".equals(rol)) {
                         Empresa emp = empresaDAO.obtenerPorUsuarioId(usuario.getId());
                         if (emp != null && emp.getId() == post.getIdEmpresa()) {
                             tienePermiso = true;
                             remitenteId = emp.getId();
-                            // Marcar mensajes del estudiante como leídos
-                            chatDAO.marcarMensajesLeidosPostulacion(idPostulacion, "ESTUDIANTE");
+                            // Marcar como leídos los mensajes enviados por la otra parte (ESTUDIANTE)
+                            chatDAO.marcarMensajesLeidosPostulacion(idPostulacion, "EMPRESA");
                         }
                     }
 
@@ -175,12 +171,14 @@ public class ChatServlet extends HttpServlet {
                     boolean autorizado = false;
                     if ("ADMIN".equals(rol)) {
                         autorizado = true;
-                        chatDAO.marcarMensajesLeidosSoporte(idConv, "EMPRESA");
+                        // Marcar como leídos los mensajes enviados por EMPRESA (remitente_tipo <> 'ADMIN')
+                        chatDAO.marcarMensajesLeidosSoporte(idConv, "ADMIN");
                     } else if ("EMPRESA".equals(rol)) {
                         Empresa emp = empresaDAO.obtenerPorUsuarioId(usuario.getId());
                         if (emp != null && emp.getId() == conv.getIdEmpresa()) {
                             autorizado = true;
-                            chatDAO.marcarMensajesLeidosSoporte(idConv, "ADMIN");
+                            // Marcar como leídos los mensajes enviados por ADMIN (remitente_tipo <> 'EMPRESA')
+                            chatDAO.marcarMensajesLeidosSoporte(idConv, "EMPRESA");
                         }
                     }
 
@@ -237,13 +235,7 @@ public class ChatServlet extends HttpServlet {
         PrintWriter out = response.getWriter();
 
         HttpSession session = request.getSession(false);
-        Usuario usuario = null;
-        if (session != null) {
-            usuario = (Usuario) session.getAttribute("usuarioLogueado");
-            if (usuario == null) {
-                usuario = (Usuario) session.getAttribute("usuario");
-            }
-        }
+        Usuario usuario = obtenerUsuarioAutenticadoActivo(session);
         if (usuario == null) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             out.print("{\"exito\":false,\"error\":\"Sesión no válida o expirada.\",\"sesionExpirada\":true}");
@@ -332,8 +324,16 @@ public class ChatServlet extends HttpServlet {
                         out.print("{\"exito\":false,\"error\":\"Asunto y mensaje inicial son obligatorios.\"}");
                         return;
                     }
+                    if (asunto.trim().length() > 150) {
+                        out.print("{\"exito\":false,\"error\":\"El asunto no puede superar 150 caracteres.\"}");
+                        return;
+                    }
+                    if (mensajeInicial.trim().length() > 2000) {
+                        out.print("{\"exito\":false,\"error\":\"El mensaje inicial no puede superar 2000 caracteres.\"}");
+                        return;
+                    }
 
-                    int idConv = chatDAO.crearConversacionSoporte(emp.getId(), asunto.trim(), emp.getRazonSocial(), mensajeInicial.trim());
+                    int idConv = chatDAO.crearConversacionSoporte(emp.getId(), asunto.trim(), mensajeInicial.trim(), emp.getRazonSocial());
                     if (idConv > 0) {
                         out.print("{\"exito\":true,\"idConversacion\":" + idConv + ",\"mensaje\":\"Ticket de soporte creado correctamente.\"}");
                     } else {
@@ -349,10 +349,19 @@ public class ChatServlet extends HttpServlet {
                         out.print("{\"exito\":false,\"error\":\"El mensaje no puede estar vacío.\"}");
                         return;
                     }
+                    if (contenido.trim().length() > 2000) {
+                        out.print("{\"exito\":false,\"error\":\"El mensaje no puede superar 2000 caracteres.\"}");
+                        return;
+                    }
 
                     ConversacionSoporte conv = chatDAO.obtenerConversacionSoporte(idConv);
                     if (conv == null) {
                         out.print("{\"exito\":false,\"error\":\"Conversación inexistente.\"}");
+                        return;
+                    }
+                    if (!"ABIERTA".equalsIgnoreCase(conv.getEstado())) {
+                        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                        out.print("{\"exito\":false,\"error\":\"Este ticket de soporte se encuentra cerrado. Reábrelo antes de enviar nuevos mensajes.\"}");
                         return;
                     }
 
@@ -485,6 +494,33 @@ public class ChatServlet extends HttpServlet {
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             out.print("{\"exito\":false,\"error\":\"Error interno: " + escaparJson(e.getMessage()) + "\"}");
         }
+    }
+
+    private Usuario obtenerUsuarioAutenticadoActivo(HttpSession session) {
+        if (session == null) {
+            return null;
+        }
+        if (session.getAttribute("AUTH_2FA_PENDIENTE_USUARIO") != null) {
+            return null;
+        }
+        Object obj = session.getAttribute("usuarioLogueado");
+        if (!(obj instanceof Usuario)) {
+            obj = session.getAttribute("usuario");
+        }
+        if (!(obj instanceof Usuario)) {
+            return null;
+        }
+        Usuario usuario = (Usuario) obj;
+        String estadoActual = usuarioDAO.obtenerEstadoPorId(usuario.getId());
+        if (!"ACTIVO".equalsIgnoreCase(estadoActual)) {
+            try {
+                session.invalidate();
+            } catch (Exception ignored) {
+            }
+            return null;
+        }
+        usuario.setEstado(estadoActual);
+        return usuario;
     }
 
     private String escaparJson(String s) {
