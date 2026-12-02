@@ -153,7 +153,7 @@
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    background: linear-gradient(135deg, #0891B2 0%, #2563EB 100%);
+    background: linear-gradient(135deg, #D97706 0%, #FDBA30 100%);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -228,7 +228,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.6px;
-    color: #0891B2;
+    color: #D97706;
     background: #E0F2FE;
     border: 1px solid #BAE6FD;
     padding: 4px 12px;
@@ -246,7 +246,7 @@
 }
 
 .btn-home-link:hover {
-    color: #2563EB;
+    color: #FDBA30;
 }
 
 .form-panel-title {
@@ -435,9 +435,9 @@
 }
 
 .role-register-btn:hover {
-    border-color: #2563EB;
+    border-color: #FDBA30;
     background: #EFF6FF;
-    color: #1D4ED8;
+    color: #E5A11A;
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
 }

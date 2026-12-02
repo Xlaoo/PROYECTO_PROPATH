@@ -49,7 +49,7 @@
                                         <link rel="stylesheet"
                                             href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
                                         <link rel="stylesheet"
-                                            href="${pageContext.request.contextPath}/css/estilos.css?v=upn2">
+                                            href="${pageContext.request.contextPath}/css/estilos.css?v=upn4">
                                     </head>
 
                                     <body>
@@ -401,7 +401,7 @@
                                                         <div id="seccionEmpresa"
                                                             class="p-3 bg-white rounded-3 mb-3 border d-none">
                                                             <div class="small fw-bold text-info text-uppercase tracking-wider mb-2"
-                                                                style="color: #0891b2 !important;">
+                                                                style="color: #D97706 !important;">
                                                                 <i class="bi bi-building-fill me-1"></i> Información
                                                                 Corporativa de la Empresa
                                                             </div>

@@ -25,7 +25,7 @@
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn2">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn4">
     </head>
     <body>
         <div class="admin-layout">
@@ -111,7 +111,7 @@
                                         <td>
                                             <div class="d-flex align-items-center gap-2">
                                                 <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white shadow-sm"
-                                                     style="width: 36px; height: 36px; font-size: 0.85rem; background: linear-gradient(135deg, #1e40af, #06b6d4);">
+                                                     style="width: 36px; height: 36px; font-size: 0.85rem; background: linear-gradient(135deg, #E5A11A, #D97706);">
                                                     <i class="bi bi-award"></i>
                                                 </div>
                                                 <div>

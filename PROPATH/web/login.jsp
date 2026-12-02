@@ -14,8 +14,8 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     
     <!-- Estilos base globales y estilo profesional dedicado del login -->
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn2">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/login-pro.css?v=upn2">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn4">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/login-pro.css?v=upn4">
 </head>
 
 <body class="login-page-body">

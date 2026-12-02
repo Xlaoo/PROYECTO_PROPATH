@@ -1419,7 +1419,7 @@ input:-webkit-autofill:active {
 }
 
 .btn-propath-primary:hover {
-  background: linear-gradient(135deg, #1e3a8a 0%, #0e7490 100%);
+  background: linear-gradient(135deg, #111827 0%, #0e7490 100%);
   box-shadow: 0 8px 22px rgba(217, 119, 6, 0.35);
   transform: translateY(-1px);
   color: #ffffff;
@@ -1602,7 +1602,7 @@ input:-webkit-autofill:active {
 }
 
 .breadcrumb-item a:hover {
-  color: #102448;
+  color: #111827;
   text-decoration: underline;
 }
 
@@ -1658,7 +1658,7 @@ input:-webkit-autofill:active {
 }
 
 .modal-title {
-  color: #102448 !important;
+  color: #111827 !important;
   font-weight: 700;
 }
 
@@ -2134,7 +2134,7 @@ select.form-control,
 }
 
 .stat-card-indigo::after {
-  background: linear-gradient(90deg, #4338ca, #6366f1);
+  background: linear-gradient(90deg, #4338ca, #FDBA30);
 }
 
 .stat-icon-wrapper {
@@ -2586,7 +2586,7 @@ select.form-control,
 }
 
 .btn-landing-login:hover {
-  background: linear-gradient(135deg, #1e3a8a 0%, #D97706 100%);
+  background: linear-gradient(135deg, #111827 0%, #D97706 100%);
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
   color: #ffffff !important;
@@ -2964,7 +2964,7 @@ select.form-control,
 
 .landing-stats-section {
   padding: 65px 0;
-  background: linear-gradient(135deg, var(--propath-navy-dark) 0%, var(--propath-navy) 60%, #1e3a8a 100%);
+  background: linear-gradient(135deg, var(--propath-navy-dark) 0%, var(--propath-navy) 60%, #111827 100%);
   color: #ffffff;
 }
 
@@ -3310,7 +3310,7 @@ body.modal-open {
 }
 
 .modal-seguridad .modal-header {
-  background: linear-gradient(135deg, var(--propath-navy, #102448) 0%, #1e3a8a 100%) !important;
+  background: linear-gradient(135deg, var(--propath-navy, #111827) 0%, #111827 100%) !important;
   color: #FFFFFF !important;
   padding: 18px 24px !important;
   border-bottom: 3px solid var(--propath-blue, #FDBA30) !important;
@@ -3377,7 +3377,7 @@ body.modal-open {
 /* Columna Izquierda: Showcase de Marca */
 .login-side-showcase {
   flex: 1 1 45%;
-  background: linear-gradient(145deg, #0A192F 0%, #0F2A4A 45%, #E5A11A 90%, #0284C7 100%);
+  background: linear-gradient(145deg, #111827 0%, #0F2A4A 45%, #E5A11A 90%, #0284C7 100%);
   padding: 48px 40px;
   color: #FFFFFF;
   display: flex;

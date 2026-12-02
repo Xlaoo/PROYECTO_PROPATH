@@ -23,8 +23,8 @@
 
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn2">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/dashboard-graficos.css?v=upn2">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn4">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/dashboard-graficos.css?v=upn4">
     </head>
     <body>
         <div class="admin-layout">
@@ -63,7 +63,7 @@
                     <div class="propath-card mb-4 position-relative">
                         <div class="propath-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                             <h2 class="propath-card-title mb-0">
-                                <i class="bi bi-funnel-fill text-info" style="color: #0891b2 !important;"></i>
+                                <i class="bi bi-funnel-fill text-info" style="color: #D97706 !important;"></i>
                                 <span>Segmentadores de Empresas</span>
                             </h2>
                             <div class="d-flex align-items-center gap-2">
@@ -135,11 +135,11 @@
                             <div class="kpi-card shadow-sm h-100">
                                 <div class="d-flex align-items-center justify-content-between mb-2">
                                     <span class="kpi-label mb-0">Total del Segmento</span>
-                                    <div class="kpi-icon bg-info-subtle text-info" style="color: #0891b2 !important;">
+                                    <div class="kpi-icon bg-info-subtle text-info" style="color: #D97706 !important;">
                                         <i class="bi bi-buildings"></i>
                                     </div>
                                 </div>
-                                <div class="kpi-value" style="color: #0891b2;" id="kpiTotal"><%= dashboard.getTotalEmpresas() %></div>
+                                <div class="kpi-value" style="color: #D97706;" id="kpiTotal"><%= dashboard.getTotalEmpresas() %></div>
                                 <div class="text-muted small mt-1">Organizaciones empleadoras</div>
                             </div>
                         </div>

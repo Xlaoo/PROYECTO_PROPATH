@@ -34,7 +34,7 @@
                             href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
 
-                        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn2">
+                        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn4">
                     </head>
 
                     <body>
@@ -80,7 +80,7 @@
                                             </a>
                                             <span
                                                 class="badge bg-info-subtle text-info border border-info-subtle px-3 py-2 rounded-pill fw-semibold"
-                                                style="color: #0891b2 !important; border-color: #0891b2 !important;">
+                                                style="color: #D97706 !important; border-color: #D97706 !important;">
                                                 <i class="bi bi-building-fill me-1"></i>
                                                 <%= (listaEmpresas != null ? listaEmpresas.size() : 0) %> Empresas registradas
                                             </span>

@@ -34,7 +34,7 @@
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn2">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn4">
     </head>
     <body>
         <div class="admin-layout">
@@ -187,7 +187,7 @@
                                         <div class="col-sm-6">
                                             <div class="p-3 border rounded-3 bg-light-subtle h-100 d-flex flex-column justify-content-between">
                                                 <div>
-                                                    <div class="d-flex align-items-center gap-2 mb-2 text-info fw-bold" style="color: #0891b2 !important;">
+                                                    <div class="d-flex align-items-center gap-2 mb-2 text-info fw-bold" style="color: #D97706 !important;">
                                                         <i class="bi bi-building fs-5"></i>
                                                         <span>Empresas Empleadoras</span>
                                                     </div>
@@ -195,7 +195,7 @@
                                                         Valida RUC, aprueba empresas nuevas o bloquea cuentas que incumplan normativas.
                                                     </p>
                                                 </div>
-                                                <a href="${pageContext.request.contextPath}/admin/empresas" class="btn btn-sm btn-outline-info rounded-pill align-self-start" style="color: #0891b2; border-color: #0891b2;">
+                                                <a href="${pageContext.request.contextPath}/admin/empresas" class="btn btn-sm btn-outline-info rounded-pill align-self-start" style="color: #D97706; border-color: #D97706;">
                                                     Ir a Empresas
                                                 </a>
                                             </div>

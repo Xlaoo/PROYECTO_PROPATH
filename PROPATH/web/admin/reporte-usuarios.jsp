@@ -59,7 +59,7 @@
         }
 
         .reporte-header {
-            border-bottom: 2px solid #0891b2;
+            border-bottom: 2px solid #D97706;
             padding-bottom: 20px;
             margin-bottom: 25px;
         }
@@ -135,7 +135,7 @@
             text-align: center;
         }
         .badge-rol-admin { background: #fee2e2; color: #991b1b; }
-        .badge-rol-estudiante { background: #dbeafe; color: #1e40af; }
+        .badge-rol-estudiante { background: #dbeafe; color: #E5A11A; }
         .badge-rol-empresa { background: #cffafe; color: #155e75; }
 
         .badge-estado {
