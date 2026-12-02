@@ -5,50 +5,52 @@ body,
 [data-bs-theme="dark"] {
   color-scheme: light !important;
 
-  /* Paleta oficial PROPATH */
-  --propath-blue: #2563EB;
-  --propath-blue-primary: #2563EB;
-  --propath-navy: #102448;
-  --propath-navy-dark: #102448;
-  --propath-navy-card: #102448;
-  --propath-turquoise: #0891B2;
-  --propath-turquoise-bright: #06B6D4;
-  --propath-turquoise-light: #E0F2FE;
-  --propath-teal: #0D9488;
+  /* Paleta institucional Lúcuma UPN (#FDBA30) */
+  --propath-blue: #FDBA30;
+  --propath-blue-primary: #FDBA30;
+  --propath-upn-hover: #E5A11A;
+  --propath-upn-soft: #FFF6DE;
+  --propath-navy: #111827;
+  --propath-navy-dark: #111827;
+  --propath-navy-card: #18181B;
+  --propath-turquoise: #E5A11A;
+  --propath-turquoise-bright: #FDBA30;
+  --propath-turquoise-light: #FFF6DE;
+  --propath-teal: #B45309;
 
-  --propath-bg: #F5F7FB;
+  --propath-bg: #F7F8FA;
   --propath-surface: #FFFFFF;
-  --propath-border: #DCE4EF;
-  --propath-border-light: #EEF2F6;
+  --propath-border: #E5E7EB;
+  --propath-border-light: #F3F4F6;
 
-  --propath-text-main: #17243B;
-  --propath-text-muted: #64748B;
-  --propath-text-light: #94A3B8;
+  --propath-text-main: #111827;
+  --propath-text-muted: #52525B;
+  --propath-text-light: #71717A;
 
   --propath-success: #16A34A;
   --propath-warning: #D97706;
   --propath-danger: #DC2626;
-  --propath-info: #0891B2;
+  --propath-info: #0369A1;
 
   /* Overrides globales para Bootstrap 6 */
-  --bs-body-bg: #F5F7FB !important;
-  --bs-body-color: #17243B !important;
-  --bs-body-bg-rgb: 245, 247, 251 !important;
-  --bs-body-color-rgb: 23, 36, 59 !important;
+  --bs-body-bg: #F7F8FA !important;
+  --bs-body-color: #111827 !important;
+  --bs-body-bg-rgb: 247, 248, 250 !important;
+  --bs-body-color-rgb: 17, 24, 39 !important;
   --bs-bg-body: #FFFFFF !important;
-  --bs-fg-body: #17243B !important;
-  --bs-emphasis-color: #17243B !important;
-  --bs-secondary-color: #64748B !important;
-  --bs-tertiary-color: #94A3B8 !important;
-  --bs-heading-color: #102448 !important;
-  --bs-link-color: #2563EB !important;
-  --bs-border-color: #DCE4EF !important;
-  --bs-border-color-translucent: rgba(220, 228, 239, 0.8) !important;
+  --bs-fg-body: #111827 !important;
+  --bs-emphasis-color: #111827 !important;
+  --bs-secondary-color: #52525B !important;
+  --bs-tertiary-color: #71717A !important;
+  --bs-heading-color: #111827 !important;
+  --bs-link-color: #B45309 !important;
+  --bs-border-color: #E5E7EB !important;
+  --bs-border-color-translucent: rgba(229, 231, 235, 0.85) !important;
 
-  --bs-primary: #2563EB !important;
-  --bs-primary-rgb: 37, 99, 235 !important;
-  --bs-info: #0891B2 !important;
-  --bs-info-rgb: 8, 145, 178 !important;
+  --bs-primary: #FDBA30 !important;
+  --bs-primary-rgb: 253, 186, 48 !important;
+  --bs-info: #0369A1 !important;
+  --bs-info-rgb: 3, 105, 161 !important;
   --bs-success: #16A34A !important;
   --bs-success-rgb: 22, 163, 74 !important;
   --bs-warning: #D97706 !important;
@@ -58,24 +60,24 @@ body,
 
   /* Variables de componentes Bootstrap 6 */
   --bs-card-bg: #FFFFFF !important;
-  --bs-card-color: #17243B !important;
-  --bs-card-border-color: #DCE4EF !important;
+  --bs-card-color: #111827 !important;
+  --bs-card-border-color: #E5E7EB !important;
   --bs-table-bg: #FFFFFF !important;
-  --bs-table-color: #17243B !important;
+  --bs-table-color: #111827 !important;
   --bs-table-striped-bg: #FFFFFF !important;
-  --bs-table-striped-color: #17243B !important;
-  --bs-table-hover-bg: rgba(37, 99, 235, 0.04) !important;
-  --bs-table-hover-color: #17243B !important;
-  --bs-table-border-color: #DCE4EF !important;
+  --bs-table-striped-color: #111827 !important;
+  --bs-table-hover-bg: rgba(253, 186, 48, 0.08) !important;
+  --bs-table-hover-color: #111827 !important;
+  --bs-table-border-color: #E5E7EB !important;
   --bs-modal-bg: #FFFFFF !important;
-  --bs-modal-color: #17243B !important;
-  --bs-modal-border-color: #DCE4EF !important;
+  --bs-modal-color: #111827 !important;
+  --bs-modal-border-color: #E5E7EB !important;
   --bs-form-control-bg: #FFFFFF !important;
-  --bs-form-control-color: #17243B !important;
-  --bs-form-control-border-color: #DCE4EF !important;
+  --bs-form-control-color: #111827 !important;
+  --bs-form-control-border-color: #D1D5DB !important;
   --bs-form-select-bg: #FFFFFF !important;
-  --bs-form-select-color: #17243B !important;
-  --bs-form-select-border-color: #DCE4EF !important;
+  --bs-form-select-color: #111827 !important;
+  --bs-form-select-border-color: #D1D5DB !important;
 
   --propath-shadow-sm: 0 1px 3px rgba(16, 36, 72, 0.04), 0 1px 2px rgba(16, 36, 72, 0.02);
   --propath-shadow: 0 4px 14px -1px rgba(16, 36, 72, 0.06), 0 2px 6px -1px rgba(16, 36, 72, 0.04);
@@ -3776,4 +3778,156 @@ body.modal-open {
   background: #f8fafc;
   color: #334155;
   border: 1px solid #cbd5e1;
+}
+
+/* ==============================================================================
+   TEMA INSTITUCIONAL LÚCUMA UPN (#FDBA30) — CONTRASTE WCAG AAA
+   ============================================================================== */
+.btn-primary,
+.btn-propath-primary {
+  background-color: #FDBA30 !important;
+  background-image: none !important;
+  border-color: #FDBA30 !important;
+  color: #111827 !important;
+  font-weight: 700 !important;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active,
+.btn-propath-primary:hover,
+.btn-propath-primary:focus {
+  background-color: #E5A11A !important;
+  border-color: #D9930F !important;
+  color: #111827 !important;
+  box-shadow: 0 4px 12px rgba(253, 186, 48, 0.35) !important;
+}
+
+.btn-outline-primary {
+  color: #92400E !important;
+  border-color: #FDBA30 !important;
+  background-color: transparent !important;
+  font-weight: 600;
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus,
+.btn-outline-primary:active {
+  background-color: #FDBA30 !important;
+  border-color: #FDBA30 !important;
+  color: #111827 !important;
+}
+
+.bg-primary {
+  background-color: #FDBA30 !important;
+  color: #111827 !important;
+}
+
+.bg-primary-subtle {
+  background-color: #FFF6DE !important;
+  color: #92400E !important;
+  border-color: #FDE19A !important;
+}
+
+.text-primary {
+  color: #B45309 !important;
+}
+
+.border-primary,
+.border-primary-subtle {
+  border-color: #FDBA30 !important;
+}
+
+.badge.bg-primary {
+  background-color: #FDBA30 !important;
+  color: #111827 !important;
+  font-weight: 700;
+}
+
+/* Sidebar estilo Portal UPN: blanco limpio + activo Lúcuma #FDBA30 con texto negro */
+.admin-sidebar {
+  background: #FFFFFF !important;
+  border-right: 1px solid #E5E7EB !important;
+  color: #111827 !important;
+}
+
+.admin-sidebar .sidebar-heading {
+  color: #6B7280 !important;
+}
+
+.admin-sidebar .nav-link-admin {
+  color: #1F2937 !important;
+  font-weight: 600;
+}
+
+.admin-sidebar .nav-link-admin i {
+  color: #374151 !important;
+}
+
+.admin-sidebar .nav-link-admin:hover {
+  background-color: #FFF6DE !important;
+  color: #111827 !important;
+}
+
+.admin-sidebar .nav-link-admin.active {
+  background: #FDBA30 !important;
+  color: #111827 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 3px 10px rgba(253, 186, 48, 0.35) !important;
+}
+
+.admin-sidebar .nav-link-admin.active i {
+  color: #111827 !important;
+}
+
+.admin-sidebar .nav-link-logout {
+  color: #B91C1C !important;
+}
+
+.admin-sidebar .nav-link-logout i {
+  color: #DC2626 !important;
+}
+
+/* Pestañas / Pills / Navegación activa en Dashboards Estudiante y Empresa */
+.nav-pills .nav-link.active,
+.nav-pills .show > .nav-link,
+.nav-tabs .nav-link.active {
+  background-color: #FDBA30 !important;
+  color: #111827 !important;
+  border-color: #FDBA30 !important;
+  font-weight: 700 !important;
+}
+
+.nav-pills .nav-link.active i,
+.nav-tabs .nav-link.active i {
+  color: #111827 !important;
+}
+
+.page-item.active .page-link {
+  background-color: #FDBA30 !important;
+  border-color: #FDBA30 !important;
+  color: #111827 !important;
+  font-weight: 700;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #FDBA30 !important;
+  box-shadow: 0 0 0 0.22rem rgba(253, 186, 48, 0.28) !important;
+}
+
+.form-check-input:checked {
+  background-color: #FDBA30 !important;
+  border-color: #D9930F !important;
+}
+
+.propath-card-title i {
+  color: #D97706 !important;
+}
+
+.hero-badge,
+.badge-role-pill {
+  background-color: #FFF6DE !important;
+  color: #92400E !important;
+  border: 1px solid #FDE19A !important;
 }

@@ -8,10 +8,11 @@
     min-width: 0;
     padding: 1.25rem;
     background: #fff;
-    border: 1px solid #dce5f0;
+    border: 1px solid #E5E7EB;
+    border-top: 3px solid #FDBA30;
     border-radius: 1rem;
-    color: #10254a;
-    box-shadow: 0 5px 18px rgb(18 40 74 / 6%);
+    color: #111827;
+    box-shadow: 0 5px 18px rgb(17 24 39 / 6%);
 }
 .dashboard-chart-card h2 { font-size: 1rem; font-weight: 700; margin: 0 0 .3rem; }
 .dashboard-chart-card > p { color: #49617e; font-size: .87rem; margin: 0 0 1rem; }
