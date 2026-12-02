@@ -49,7 +49,7 @@
                                         <link rel="stylesheet"
                                             href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
                                         <link rel="stylesheet"
-                                            href="${pageContext.request.contextPath}/css/estilos.css">
+                                            href="${pageContext.request.contextPath}/css/estilos.css?v=upn2">
                                     </head>
 
                                     <body>

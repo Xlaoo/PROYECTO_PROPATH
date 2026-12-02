@@ -26,7 +26,7 @@
             rel="stylesheet">
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn2">
     </head>
 
     <body class="landing-body">
@@ -264,10 +264,10 @@
                                 Publica oportunidades de prácticas y conecta con estudiantes universitarios que buscan desarrollar su talento.
                             </p>
                             <div class="mt-auto pt-3 d-flex flex-column gap-2">
-                                <a href="${pageContext.request.contextPath}/login.jsp" class="btn btn-outline-info w-100 rounded-pill py-2 fw-semibold" style="color: #0891b2; border-color: #0891b2;">
+                                <a href="${pageContext.request.contextPath}/login.jsp" class="btn btn-outline-info w-100 rounded-pill py-2 fw-semibold" style="color: #D97706; border-color: #D97706;">
                                     <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar sesión
                                 </a>
-                                <a href="${pageContext.request.contextPath}/registro?tipo=empresa" class="btn btn-info w-100 rounded-pill py-2 fw-semibold text-white" style="background-color: #0891b2; border-color: #0891b2;">
+                                <a href="${pageContext.request.contextPath}/registro?tipo=empresa" class="btn btn-info w-100 rounded-pill py-2 fw-semibold text-white" style="background-color: #D97706; border-color: #D97706;">
                                     <i class="bi bi-building-add me-1"></i> Registrarse
                                 </a>
                             </div>
@@ -380,7 +380,7 @@
                     </div>
                     <div class="col-12 col-sm-6 col-lg-3">
                         <div class="benefit-card h-100">
-                            <div class="benefit-icon bg-info-subtle text-info" style="color: #0891b2 !important;">
+                            <div class="benefit-icon bg-info-subtle text-info" style="color: #D97706 !important;">
                                 <i class="bi bi-buildings"></i>
                             </div>
                             <h5 class="benefit-title">Conexión directa con empresas</h5>
