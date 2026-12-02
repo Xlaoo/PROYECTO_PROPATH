@@ -2936,7 +2936,8 @@ window.mostrarMotivoRechazo = mostrarMotivoRechazo;
 window.verDetalleOfertaEstudiante = verDetalleOfertaEstudiante;
 window.postularDesdeDetalle = postularDesdeDetalle;
 </script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
+<script src="${pageContext.request.contextPath}/js/bootstrap6-compat.js"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
 <script type="module" src="${pageContext.request.contextPath}/js/script.js"></script>
 <%@include file="/includes/modal-reportar-oferta.jsp"%>
 <%@include file="/includes/modal-cambio-correo.jsp"%>
