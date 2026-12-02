@@ -1950,7 +1950,7 @@ select.form-control,
 
 .nav-link-admin.active {
   color: #ffffff;
-  background: linear-gradient(90deg, rgba(6, 182, 212, 0.18) 0%, rgba(253, 186, 48, 0.15) 100%);
+  background: linear-gradient(90deg, rgba(253, 186, 48, 0.18) 0%, rgba(253, 186, 48, 0.15) 100%);
   font-weight: 600;
   border-left: 4px solid var(--propath-turquoise-bright);
 }
@@ -2065,7 +2065,7 @@ select.form-control,
   justify-content: center;
   font-weight: 700;
   font-size: 0.88rem;
-  box-shadow: 0 2px 6px rgba(6, 182, 212, 0.3);
+  box-shadow: 0 2px 6px rgba(253, 186, 48, 0.3);
 }
 
 .user-info {
@@ -2154,7 +2154,7 @@ select.form-control,
 }
 
 .stat-card-turquoise .stat-icon-wrapper {
-  background-color: rgba(6, 182, 212, 0.12);
+  background-color: rgba(253, 186, 48, 0.12);
   color: #D97706;
 }
 
@@ -2594,7 +2594,7 @@ select.form-control,
 
 .landing-hero {
   padding: 70px 0 80px 0;
-  background: radial-gradient(circle at 80% 20%, rgba(6, 182, 212, 0.12) 0%, transparent 45%),
+  background: radial-gradient(circle at 80% 20%, rgba(253, 186, 48, 0.12) 0%, transparent 45%),
     radial-gradient(circle at 10% 70%, rgba(253, 186, 48, 0.08) 0%, transparent 40%),
     linear-gradient(180deg, #ffffff 0%, var(--propath-bg) 100%);
   position: relative;
@@ -2653,7 +2653,7 @@ select.form-control,
   padding: 14px 30px;
   border-radius: 30px;
   border: none;
-  box-shadow: 0 6px 20px rgba(6, 182, 212, 0.28);
+  box-shadow: 0 6px 20px rgba(253, 186, 48, 0.28);
   transition: all 0.25s ease;
   display: inline-flex;
   align-items: center;
@@ -2663,7 +2663,7 @@ select.form-control,
   background: linear-gradient(135deg, #E5A11A 0%, #0e7490 100%);
   color: #ffffff;
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(6, 182, 212, 0.38);
+  box-shadow: 0 8px 24px rgba(253, 186, 48, 0.38);
 }
 
 .btn-hero-outline {
@@ -2816,8 +2816,8 @@ select.form-control,
 }
 
 .role-card.active-role {
-  border-color: rgba(6, 182, 212, 0.4);
-  box-shadow: 0 8px 24px rgba(6, 182, 212, 0.12);
+  border-color: rgba(253, 186, 48, 0.4);
+  box-shadow: 0 8px 24px rgba(253, 186, 48, 0.12);
 }
 
 .role-card.active-role::before {
@@ -2899,7 +2899,7 @@ select.form-control,
   width: 50px;
   height: 50px;
   border-radius: 12px;
-  background: linear-gradient(135deg, rgba(253, 186, 48, 0.1), rgba(6, 182, 212, 0.12));
+  background: linear-gradient(135deg, rgba(253, 186, 48, 0.1), rgba(253, 186, 48, 0.12));
   color: var(--propath-blue);
   display: flex;
   align-items: center;
@@ -4086,4 +4086,60 @@ footer.landing-footer,
 }
 .text-info {
   color: #B45309 !important;
+}
+/* Encabezados de modales 100% legibles en Lúcuma UPN (#FDBA30 + texto negro #141414) */
+.modal-header,
+.modal-header-propath,
+.modal-seguridad .modal-header,
+.modal-header.bg-primary,
+.modal-header[style*="gradient"] {
+  background: #FDBA30 !important;
+  background-image: none !important;
+  color: #141414 !important;
+  border-bottom: 1px solid #E5A11A !important;
+}
+
+.modal-header .modal-title,
+.modal-header-propath .modal-title,
+.modal-seguridad .modal-header .modal-title,
+.modal-header h1,
+.modal-header h2,
+.modal-header h5,
+.modal-header i {
+  color: #141414 !important;
+  font-weight: 800 !important;
+}
+
+.modal-header .btn-close,
+.modal-header-propath .btn-close,
+.modal-seguridad .modal-header .btn-close {
+  filter: none !important;
+  opacity: 0.75 !important;
+}
+
+.modal-header .btn-close:hover {
+  opacity: 1 !important;
+}
+
+/* Tarjeta Empresa y Admin en index.jsp: borde y botones uniformes en Lúcuma UPN */
+.role-card-admin {
+  border-color: rgba(253, 186, 48, 0.55) !important;
+  box-shadow: 0 8px 24px rgba(253, 186, 48, 0.16) !important;
+}
+
+.btn-info,
+.btn-teal,
+.btn-empresa-register {
+  background-color: #FDBA30 !important;
+  border-color: #FDBA30 !important;
+  color: #141414 !important;
+  font-weight: 700 !important;
+}
+
+.btn-info:hover,
+.btn-teal:hover,
+.btn-empresa-register:hover {
+  background-color: #E5A11A !important;
+  border-color: #D9930F !important;
+  color: #141414 !important;
 }
