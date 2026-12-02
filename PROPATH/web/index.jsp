@@ -26,7 +26,7 @@
             rel="stylesheet">
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn5">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn6">
     </head>
 
     <body class="landing-body">
@@ -393,7 +393,7 @@
                     <div class="col-12 col-sm-6 col-lg-3">
                         <div class="benefit-card h-100">
                             <div class="benefit-icon bg-teal-subtle text-success"
-                                style="background-color: #ccfbf1 !important; color: #0f766e !important;">
+                                style="background-color: #FFF6DE !important; color: #B45309 !important;">
                                 <i class="bi bi-kanban"></i>
                             </div>
                             <h5 class="benefit-title">Seguimiento de postulaciones</h5>
@@ -407,7 +407,7 @@
                     <div class="col-12 col-sm-6 col-lg-3">
                         <div class="benefit-card h-100">
                             <div class="benefit-icon bg-indigo-subtle text-primary"
-                                style="background-color: #e0e7ff !important; color: #4338ca !important;">
+                                style="background-color: #FFF6DE !important; color: #B45309 !important;">
                                 <i class="bi bi-shield-check"></i>
                             </div>
                             <h5 class="benefit-title">Plataforma fácil y segura</h5>

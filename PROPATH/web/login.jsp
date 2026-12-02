@@ -14,8 +14,8 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     
     <!-- Estilos base globales y estilo profesional dedicado del login -->
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn5">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/login-pro.css?v=upn5">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn6">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/login-pro.css?v=upn6">
 </head>
 
 <body class="login-page-body">
@@ -215,7 +215,7 @@
                 </div>
                 <div class="modal-body p-4 text-center">
                     <div class="mb-3">
-                        <div class="avatar-icon-wrapper mx-auto mb-2" style="width: 54px; height: 54px; background: #E0F2FE; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                        <div class="avatar-icon-wrapper mx-auto mb-2" style="width: 54px; height: 54px; background: #FFF6DE; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
                             <i class="bi bi-envelope-check-fill text-primary fs-3"></i>
                         </div>
                         <h6 class="fw-bold mb-1">Código de Seguridad</h6>

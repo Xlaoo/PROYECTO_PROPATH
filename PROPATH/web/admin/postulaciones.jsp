@@ -23,7 +23,7 @@
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn5">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn6">
     </head>
     <body>
         <div class="admin-layout">
@@ -50,7 +50,7 @@
                             <p class="text-muted small mb-0">Visualización centralizada de las postulaciones realizadas por estudiantes a ofertas laborales</p>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-indigo-subtle border px-3 py-2 rounded-pill fw-semibold" style="background-color: #e0e7ff; color: #4338ca; border-color: #c7d2fe !important;">
+                            <span class="badge bg-indigo-subtle border px-3 py-2 rounded-pill fw-semibold" style="background-color: #FFF6DE; color: #B45309; border-color: #c7d2fe !important;">
                                 <i class="bi bi-file-earmark-person-fill me-1"></i> <%= (listaPostulaciones != null ? listaPostulaciones.size() : 0) %> Postulaciones monitoreadas
                             </span>
                         </div>

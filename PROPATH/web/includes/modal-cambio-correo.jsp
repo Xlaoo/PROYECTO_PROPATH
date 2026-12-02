@@ -15,7 +15,7 @@
             </div>
             <div class="modal-body p-4 text-center">
                 <div class="mb-3">
-                    <div class="avatar-icon-wrapper mx-auto mb-2" style="width: 52px; height: 52px; background: #E0F2FE; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                    <div class="avatar-icon-wrapper mx-auto mb-2" style="width: 52px; height: 52px; background: #FFF6DE; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
                         <i class="bi bi-envelope-check text-primary fs-3"></i>
                     </div>
                     <h6 class="fw-bold mb-1">Confirma tu nuevo correo</h6>

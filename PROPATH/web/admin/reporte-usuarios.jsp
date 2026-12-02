@@ -135,7 +135,7 @@
             text-align: center;
         }
         .badge-rol-admin { background: #fee2e2; color: #991b1b; }
-        .badge-rol-estudiante { background: #dbeafe; color: #E5A11A; }
+        .badge-rol-estudiante { background: #FFF6DE; color: #E5A11A; }
         .badge-rol-empresa { background: #cffafe; color: #155e75; }
 
         .badge-estado {

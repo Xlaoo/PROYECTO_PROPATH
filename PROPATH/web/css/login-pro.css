@@ -229,7 +229,7 @@
     text-transform: uppercase;
     letter-spacing: 0.6px;
     color: #D97706;
-    background: #E0F2FE;
+    background: #FFF6DE;
     border: 1px solid #BAE6FD;
     padding: 4px 12px;
     border-radius: 20px;
@@ -436,7 +436,7 @@
 
 .role-register-btn:hover {
     border-color: #FDBA30;
-    background: #EFF6FF;
+    background: #FFF6DE;
     color: #E5A11A;
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);

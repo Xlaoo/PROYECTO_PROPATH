@@ -34,7 +34,7 @@
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn5">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn6">
     </head>
     <body>
         <div class="admin-layout">
@@ -204,7 +204,7 @@
                                         <div class="col-sm-6">
                                             <div class="p-3 border rounded-3 bg-light-subtle h-100 d-flex flex-column justify-content-between">
                                                 <div>
-                                                    <div class="d-flex align-items-center gap-2 mb-2 text-teal fw-bold" style="color: #0d9488 !important;">
+                                                    <div class="d-flex align-items-center gap-2 mb-2 text-teal fw-bold" style="color: #B45309 !important;">
                                                         <i class="bi bi-briefcase fs-5"></i>
                                                         <span>Ofertas de Prácticas</span>
                                                     </div>
@@ -221,7 +221,7 @@
                                         <div class="col-sm-6">
                                             <div class="p-3 border rounded-3 bg-light-subtle h-100 d-flex flex-column justify-content-between">
                                                 <div>
-                                                    <div class="d-flex align-items-center gap-2 mb-2 text-indigo fw-bold" style="color: #4338ca !important;">
+                                                    <div class="d-flex align-items-center gap-2 mb-2 text-indigo fw-bold" style="color: #B45309 !important;">
                                                         <i class="bi bi-file-earmark-person fs-5"></i>
                                                         <span>Postulaciones</span>
                                                     </div>
@@ -229,7 +229,7 @@
                                                         Consulta el historial de postulaciones de los estudiantes a ofertas de prácticas preprofesionales.
                                                     </p>
                                                 </div>
-                                                <a href="${pageContext.request.contextPath}/admin/postulaciones.jsp" class="btn btn-sm btn-outline-primary rounded-pill align-self-start" style="color: #4338ca; border-color: #4338ca;">
+                                                <a href="${pageContext.request.contextPath}/admin/postulaciones.jsp" class="btn btn-sm btn-outline-primary rounded-pill align-self-start" style="color: #B45309; border-color: #B45309;">
                                                     Ir a Postulaciones
                                                 </a>
                                             </div>

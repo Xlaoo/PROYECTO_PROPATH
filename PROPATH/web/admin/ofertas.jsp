@@ -25,7 +25,7 @@
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn5">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn6">
     </head>
     <body>
         <div class="admin-layout">
@@ -57,7 +57,7 @@
                                onclick="abrirModalNuevaOfertaAdmin()">
                                 <i class="bi bi-plus-circle-fill me-1"></i> Nueva Oferta
                             </button>
-                            <span class="badge bg-teal-subtle border px-3 py-2 rounded-pill fw-semibold" style="background-color: #ccfbf1; color: #0f766e; border-color: #99f6e4 !important;">
+                            <span class="badge bg-teal-subtle border px-3 py-2 rounded-pill fw-semibold" style="background-color: #FFF6DE; color: #B45309; border-color: #FFF6DE !important;">
                                 <i class="bi bi-briefcase-fill me-1"></i> <%= (listaOfertas != null ? listaOfertas.size() : 0) %> Ofertas en plataforma
                             </span>
                         </div>

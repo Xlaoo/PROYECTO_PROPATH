@@ -28,7 +28,7 @@
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn5">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilos.css?v=upn6">
     </head>
     <body>
         <div class="admin-layout">
