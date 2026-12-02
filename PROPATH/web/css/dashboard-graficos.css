@@ -11,7 +11,7 @@
     border: 1px solid #E5E7EB;
     border-top: 3px solid #FDBA30;
     border-radius: 1rem;
-    color: #111827;
+    color: #141414;
     box-shadow: 0 5px 18px rgb(17 24 39 / 6%);
 }
 .dashboard-chart-card h2 { font-size: 1rem; font-weight: 700; margin: 0 0 .3rem; }

@@ -7,10 +7,10 @@
     margin: 0;
     padding: 0;
     background: radial-gradient(circle at 10% 20%, rgba(253, 186, 48, 0.16) 0%, transparent 42%),
-                radial-gradient(circle at 90% 80%, rgba(17, 24, 39, 0.06) 0%, transparent 42%),
+                radial-gradient(circle at 90% 80%, rgba(20, 20, 20, 0.06) 0%, transparent 42%),
                 #F7F8FA;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    color: #111827;
+    color: #141414;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -33,7 +33,7 @@
     min-height: 620px;
     background: #FFFFFF;
     border-radius: 24px;
-    box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.12),
+    box-shadow: 0 20px 50px -12px rgba(20, 20, 20, 0.12),
                 0 0 0 1px rgba(226, 232, 240, 0.9);
     display: flex;
     overflow: hidden;
@@ -46,7 +46,7 @@
    ----------------------------------------------------------------------------- */
 .login-brand-panel {
     flex: 1 1 45%;
-    background: linear-gradient(145deg, #111827 0%, #18181B 58%, #27272A 100%);
+    background: linear-gradient(145deg, #141414 0%, #18181B 58%, #27272A 100%);
     padding: 44px 40px;
     color: #FFFFFF;
     display: flex;
@@ -194,7 +194,7 @@
     font-size: 0.76rem;
     font-weight: 600;
     color: #E2E8F0;
-    background: rgba(15, 23, 42, 0.4);
+    background: rgba(20, 20, 20, 0.4);
     padding: 5px 12px;
     border-radius: 20px;
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -252,7 +252,7 @@
 .form-panel-title {
     font-size: 1.65rem;
     font-weight: 800;
-    color: #0F172A;
+    color: #141414;
     letter-spacing: -0.4px;
     margin-bottom: 6px;
 }
@@ -275,7 +275,7 @@
     border-radius: 12px;
     border: 1.5px solid #CBD5E1;
     font-size: 0.93rem;
-    color: #0F172A;
+    color: #141414;
     background-color: #FFFFFF;
     transition: all 0.2s ease;
 }
@@ -318,7 +318,7 @@
 }
 
 .login-toggle-pass-btn:hover {
-    color: #0F172A;
+    color: #141414;
 }
 
 /* Opciones: Recordar sesión y Olvidé contraseña */
@@ -368,7 +368,7 @@
     border-radius: 12px;
     background: linear-gradient(135deg, #FDBA30 0%, #F59E0B 100%);
     border: none;
-    color: #111827;
+    color: #141414;
     box-shadow: 0 6px 16px rgba(253, 186, 48, 0.35);
     display: flex;
     align-items: center;
@@ -382,7 +382,7 @@
     background: linear-gradient(135deg, #E5A11A 0%, #D97706 100%);
     box-shadow: 0 8px 22px rgba(217, 119, 6, 0.38);
     transform: translateY(-1px);
-    color: #111827;
+    color: #141414;
 }
 
 .btn-login-submit:active {
@@ -429,7 +429,7 @@
     font-size: 0.86rem;
     transition: all 0.2s ease;
     border: 1.5px solid #E2E8F0;
-    color: #1E293B;
+    color: #1F1F1F;
     background: #F8FAFC;
     text-decoration: none;
 }
@@ -491,7 +491,7 @@
 
     .login-card-container {
         border-radius: 18px;
-        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+        box-shadow: 0 10px 25px -5px rgba(20, 20, 20, 0.08);
     }
 
     .login-brand-panel {
