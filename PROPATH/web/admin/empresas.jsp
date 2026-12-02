@@ -65,6 +65,11 @@
                                                 empleadoras registradas en ProPath</p>
                                         </div>
                                         <div class="d-flex align-items-center gap-2 flex-wrap">
+                                            <button type="button"
+                                                class="btn btn-success rounded-pill px-3 py-2 fw-semibold shadow-sm"
+                                                onclick="abrirModalNuevaEmpresa()">
+                                                <i class="bi bi-building-add me-1"></i> Nueva Empresa
+                                            </button>
                                             <a href="${pageContext.request.contextPath}/admin/empresas/dashboard"
                                                 class="btn btn-primary rounded-pill px-3 py-2 fw-semibold shadow-sm">
                                                 <i class="bi bi-bar-chart-line-fill me-1"></i> Ver dashboard de empresas
@@ -559,7 +564,124 @@
                             window.confirmarActivarEmpresa = confirmarActivarEmpresa;
                             window.confirmarEliminarEmpresa = confirmarEliminarEmpresa;
                             window.confirmarAprobarEmpresaModal = confirmarAprobarEmpresaModal;
+
+                            function abrirModalNuevaEmpresa() {
+                                const form = document.getElementById('formNuevaEmpresaAdmin');
+                                if (form) form.reset();
+                                const modalEl = document.getElementById('modalNuevaEmpresa');
+                                const ModalClass = window.BootstrapModalCompat || (window.bootstrap && window.bootstrap.Modal);
+                                if (modalEl && ModalClass) {
+                                    ModalClass.getOrCreateInstance(modalEl).show();
+                                }
+                            }
+
+                            async function ejecutarCrearEmpresa() {
+                                const btn = document.getElementById('btnGuardarNuevaEmpresa');
+                                const ruc = document.getElementById('newEmpresaRuc').value.trim();
+                                if (!/^\d{11}$/.test(ruc)) {
+                                    mostrarModalMensaje('Dato Inválido', 'El RUC debe contener exactamente 11 dígitos numéricos.', 'warning');
+                                    return;
+                                }
+                                btn.disabled = true;
+                                const body = new URLSearchParams({
+                                    accion: 'crearEmpresa',
+                                    razonSocial: document.getElementById('newEmpresaRazon').value.trim(),
+                                    ruc: ruc,
+                                    correo: document.getElementById('newEmpresaCorreo').value.trim(),
+                                    contrasena: document.getElementById('newEmpresaPass').value,
+                                    telefono: document.getElementById('newEmpresaTelefono').value.trim(),
+                                    direccion: document.getElementById('newEmpresaDireccion').value.trim(),
+                                    descripcion: document.getElementById('newEmpresaDescripcion').value.trim(),
+                                    estadoEmpresa: document.getElementById('newEmpresaEstado').value
+                                });
+                                try {
+                                    const res = await fetch('${pageContext.request.contextPath}/admin/accion', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                                        body: body.toString()
+                                    });
+                                    const data = await res.json();
+                                    const modalEl = document.getElementById('modalNuevaEmpresa');
+                                    const ModalClass = window.BootstrapModalCompat || (window.bootstrap && window.bootstrap.Modal);
+                                    if (ModalClass && modalEl) {
+                                        const inst = ModalClass.getInstance(modalEl);
+                                        if (inst) inst.hide();
+                                    }
+                                    if (data.exito) {
+                                        mostrarModalMensaje('Empresa Registrada', data.mensaje || 'Empresa creada con éxito.', 'success', () => window.location.reload());
+                                    } else {
+                                        mostrarModalMensaje('Error al Crear', data.mensaje || 'No se pudo registrar la empresa.', 'danger');
+                                        btn.disabled = false;
+                                    }
+                                } catch (err) {
+                                    mostrarModalMensaje('Error de Conexión', 'No se pudo conectar con el servidor: ' + err.message, 'danger');
+                                    btn.disabled = false;
+                                }
+                            }
+                            window.abrirModalNuevaEmpresa = abrirModalNuevaEmpresa;
+                            window.ejecutarCrearEmpresa = ejecutarCrearEmpresa;
                         </script>
+
+                        <!-- Modal Nueva Empresa -->
+                        <div class="modal fade" id="modalNuevaEmpresa" tabindex="-1" aria-labelledby="modalNuevaEmpresaLabel" aria-hidden="true">
+                            <div class="modal-dialog modal-lg modal-dialog-centered">
+                                <div class="modal-content border-0 shadow-lg rounded-4">
+                                    <div class="modal-header border-0 pb-0">
+                                        <h2 class="modal-title h5 fw-bold" id="modalNuevaEmpresaLabel">
+                                            <i class="bi bi-building-add text-success me-2"></i>Registrar Nueva Empresa
+                                        </h2>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                    </div>
+                                    <form id="formNuevaEmpresaAdmin" onsubmit="event.preventDefault(); ejecutarCrearEmpresa();">
+                                        <div class="modal-body">
+                                            <div class="row g-3">
+                                                <div class="col-md-7">
+                                                    <label class="form-label fw-semibold small">Razón Social *</label>
+                                                    <input type="text" id="newEmpresaRazon" class="form-control" required maxlength="150" placeholder="Ej. Tech Solutions S.A.C.">
+                                                </div>
+                                                <div class="col-md-5">
+                                                    <label class="form-label fw-semibold small">RUC (11 dígitos) *</label>
+                                                    <input type="text" id="newEmpresaRuc" class="form-control" required pattern="[0-9]{11}" maxlength="11" placeholder="20123456789">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-semibold small">Correo Corporativo *</label>
+                                                    <input type="email" id="newEmpresaCorreo" class="form-control" required maxlength="150" placeholder="rrhh@empresa.com">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-semibold small">Contraseña Inicial *</label>
+                                                    <input type="password" id="newEmpresaPass" class="form-control" required minlength="6" placeholder="Mínimo 6 caracteres">
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-semibold small">Teléfono</label>
+                                                    <input type="text" id="newEmpresaTelefono" class="form-control" maxlength="20" placeholder="987654321">
+                                                </div>
+                                                <div class="col-md-5">
+                                                    <label class="form-label fw-semibold small">Dirección</label>
+                                                    <input type="text" id="newEmpresaDireccion" class="form-control" maxlength="200" placeholder="Av. Principal 123, Lima">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label fw-semibold small">Estado Inicial</label>
+                                                    <select id="newEmpresaEstado" class="form-select">
+                                                        <option value="APROBADA" selected>Aprobada</option>
+                                                        <option value="PENDIENTE">Pendiente</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-12">
+                                                    <label class="form-label fw-semibold small">Descripción</label>
+                                                    <textarea id="newEmpresaDescripcion" class="form-control" rows="2" placeholder="Rubro y breve descripción de la empresa..."></textarea>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer border-0 pt-0">
+                                            <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                                            <button type="submit" id="btnGuardarNuevaEmpresa" class="btn btn-success rounded-pill px-4 fw-semibold">
+                                                <i class="bi bi-check-lg me-1"></i>Guardar Empresa
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
 
                         <script type="module" src="${pageContext.request.contextPath}/js/script.js"></script>
                     </body>

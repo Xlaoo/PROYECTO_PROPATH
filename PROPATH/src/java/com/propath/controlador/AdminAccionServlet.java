@@ -481,8 +481,60 @@ public class AdminAccionServlet extends HttpServlet {
                 mensaje = "Usuario no encontrado.";
             }
         } else if ("crearEmpresa".equalsIgnoreCase(accion)) {
-            ok = false;
-            mensaje = "El alta administrativa de empresas no está permitida. Las empresas deben registrarse a través del formulario público.";
+            String razonSocial = request.getParameter("razonSocial");
+            String ruc = request.getParameter("ruc");
+            String correo = request.getParameter("correo");
+            String contrasena = request.getParameter("contrasena");
+            String telefono = request.getParameter("telefono");
+            String direccion = request.getParameter("direccion");
+            String descripcion = request.getParameter("descripcion");
+            String estadoEmpresa = request.getParameter("estadoEmpresa");
+
+            String rucTrim = ruc != null ? ruc.trim() : "";
+            String correoTrim = correo != null ? correo.trim().toLowerCase() : "";
+            if (razonSocial == null || razonSocial.trim().isEmpty()) {
+                ok = false;
+                mensaje = "La razón social es obligatoria.";
+            } else if (!rucTrim.matches("^[0-9]{11}$")) {
+                ok = false;
+                mensaje = "El RUC debe contener exactamente 11 dígitos numéricos.";
+            } else if (correoTrim.isEmpty() || !correoTrim.contains("@")) {
+                ok = false;
+                mensaje = "Debe ingresar un correo corporativo válido.";
+            } else if (contrasena == null || contrasena.trim().length() < 6) {
+                ok = false;
+                mensaje = "La contraseña debe tener al menos 6 caracteres.";
+            } else if (usuarioDAO.obtenerPorCorreo(correoTrim) != null) {
+                ok = false;
+                mensaje = "El correo ya está registrado en el sistema.";
+            } else if (empresaDAO.obtenerPorRuc(rucTrim) != null) {
+                ok = false;
+                mensaje = "El RUC ingresado ya pertenece a otra empresa.";
+            } else {
+                Empresa nueva = new Empresa();
+                nueva.setRazonSocial(razonSocial.trim());
+                nueva.setRuc(rucTrim);
+                nueva.setTelefono(telefono != null ? telefono.trim() : "");
+                nueva.setDireccion(direccion != null ? direccion.trim() : "");
+                nueva.setDescripcion(descripcion != null ? descripcion.trim() : "");
+                String estFinal = (estadoEmpresa != null && !estadoEmpresa.trim().isEmpty())
+                        ? estadoEmpresa.trim().toUpperCase() : "APROBADA";
+                nueva.setEstado(estFinal);
+
+                int idEmpCreada = empresaDAO.registrarConUsuario(nueva, correoTrim, contrasena.trim(),
+                        razonSocial.trim(), "");
+                if (idEmpCreada > 0) {
+                    if ("APROBADA".equalsIgnoreCase(estFinal)) {
+                        nueva.setId(idEmpCreada);
+                        empresaDAO.actualizarConEstadoCuenta(nueva, "APROBADA", "ACTIVO");
+                    }
+                    ok = true;
+                    mensaje = "Empresa creada exitosamente.";
+                } else {
+                    ok = false;
+                    mensaje = "No se pudo registrar la empresa en la base de datos.";
+                }
+            }
         } else if ("actualizarEstudiante".equalsIgnoreCase(accion) && id > 0) {
             String nombre = request.getParameter("nombre");
             String apellido = request.getParameter("apellido");

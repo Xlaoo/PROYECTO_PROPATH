@@ -55,6 +55,11 @@
                             <p class="text-muted small mb-0">Administra los estudiantes postulantes registrados para prácticas preprofesionales</p>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <button type="button"
+                               class="btn btn-success rounded-pill px-3 py-2 fw-semibold shadow-sm"
+                               onclick="abrirModalNuevoEstudiante()">
+                                <i class="bi bi-person-plus-fill me-1"></i> Nuevo Estudiante
+                            </button>
                             <a href="${pageContext.request.contextPath}/admin/estudiantes/dashboard" 
                                class="btn btn-primary rounded-pill px-3 py-2 fw-semibold shadow-sm">
                                 <i class="bi bi-bar-chart-line-fill me-1"></i> Ver dashboard de estudiantes
