@@ -76,11 +76,6 @@
                                                                 cuentas registradas</p>
                                                         </div>
                                                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                                                            <button type="button"
-                                                               class="btn btn-success rounded-pill px-3 py-2 fw-semibold d-flex align-items-center gap-2 shadow-sm"
-                                                               onclick="abrirModalNuevoUsuario()">
-                                                                <i class="bi bi-person-plus-fill fs-6"></i> Nuevo Usuario
-                                                            </button>
                                                             <a href="${pageContext.request.contextPath}/admin/reporte-usuarios?busqueda=<%= java.net.URLEncoder.encode(busqueda, "UTF-8") %>&rol=<%= java.net.URLEncoder.encode(rol, "UTF-8") %>&estado=<%= java.net.URLEncoder.encode(estado, "UTF-8") %>"
                                                                target="_blank"
                                                                class="btn btn-outline-danger rounded-pill px-3 py-2 fw-semibold d-flex align-items-center gap-2 shadow-sm"
@@ -639,8 +634,9 @@
                                                     }
 
                                                     const modalEl = document.getElementById('modalDetallesUsuario');
-                                                    if (window.BootstrapModalCompat) {
-                                                        const inst = window.BootstrapModalCompat.getOrCreateInstance(modalEl);
+                                                    const ModalClass = window.BootstrapModalCompat || (window.bootstrap && window.bootstrap.Modal);
+                                                    if (modalEl && ModalClass) {
+                                                        const inst = ModalClass.getOrCreateInstance(modalEl);
                                                         if (inst) inst.show();
                                                     }
                                                 }
@@ -813,6 +809,7 @@
                                                 window.eliminarUsuario = eliminarUsuario;
                                             });
                                         </script>
+                                        <script src="${pageContext.request.contextPath}/js/bootstrap6-compat.js"></script>
                                         <script type="module"
                                             src="${pageContext.request.contextPath}/js/script.js"></script>
                                     </body>

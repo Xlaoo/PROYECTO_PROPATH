@@ -236,6 +236,32 @@
 
     <!-- Contenido Principal -->
     <main class="admin-main">
+<% boolean esCuentaInactivaEmp = Boolean.TRUE.equals(session.getAttribute("cuentaInactiva")) || (usuario != null && "INACTIVO".equalsIgnoreCase(usuario.getEstado())); %>
+<% if (esCuentaInactivaEmp) { %>
+<div class="alert alert-warning border-warning shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4" role="alert">
+    <div>
+        <h5 class="alert-heading fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i>Cuenta en modo restringido (INACTIVO)</h5>
+        <p class="mb-0 small">Tu cuenta se encuentra inactiva. Únicamente puedes visualizar tu perfil y reactivar tu cuenta para volver a gestionar ofertas, postulaciones, entrevistas o mensajes.</p>
+    </div>
+    <form method="post" action="${pageContext.request.contextPath}/empresa/oferta" class="m-0">
+        <input type="hidden" name="accion" value="activarCuenta">
+        <button type="submit" class="btn btn-success fw-bold rounded-pill px-4 shadow-sm">
+            <i class="bi bi-check-circle-fill me-1"></i> ACTIVAR MI CUENTA
+        </button>
+    </form>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.sidebar-nav a, .nav-link, [data-sec]').forEach(function(el) {
+        var href = el.getAttribute('href') || '';
+        var sec = el.getAttribute('data-sec') || '';
+        if (sec && sec !== 'perfil') { el.style.display = 'none'; }
+        else if (href.indexOf('tab=') !== -1 && href.indexOf('tab=perfil') === -1) { el.style.display = 'none'; }
+    });
+    if (typeof mostrarSeccion === 'function') { mostrarSeccion('perfil'); }
+});
+</script>
+<% } %>
         <header class="admin-topbar">
             <div class="topbar-left">
                 <button class="sidebar-toggle-btn" id="sidebarToggle" type="button" aria-label="Abrir menú">

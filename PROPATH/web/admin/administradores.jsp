@@ -84,14 +84,24 @@
                                 <i class="bi bi-shield-lock-fill text-primary"></i>
                                 <span>Listado de Administradores del Sistema</span>
                             </h2>
-                            <div class="search-box-custom">
-                                <i class="bi bi-search search-icon"></i>
-                                <input type="text" 
-                                       class="form-control table-search-input" 
-                                       data-table="tablaAdministradores" 
-                                       id="inputBuscarAdmin"
-                                       placeholder="Buscar por nombre o correo..."
-                                       value="<%= HtmlUtil.escape(busqueda) %>">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <div class="search-box-custom">
+                                    <i class="bi bi-search search-icon"></i>
+                                    <input type="text" 
+                                           class="form-control table-search-input" 
+                                           data-table="tablaAdministradores" 
+                                           id="inputBuscarAdmin"
+                                           placeholder="Buscar por nombre o correo..."
+                                           value="<%= HtmlUtil.escape(busqueda) %>">
+                                </div>
+                                <select class="form-select form-select-sm" id="selectFiltroEstadoAdmin" style="width: auto; min-width: 140px;">
+                                    <option value="TODOS">Todos los estados</option>
+                                    <option value="ACTIVO">Activo</option>
+                                    <option value="INACTIVO">Inactivo</option>
+                                </select>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="btnLimpiarFiltrosAdmin">
+                                    <i class="bi bi-x-circle me-1"></i> Limpiar
+                                </button>
                             </div>
                         </div>
 
@@ -293,6 +303,11 @@
                                     <label class="form-label small fw-semibold text-secondary">Confirmar Contraseña *</label>
                                     <input type="password" class="form-control" id="nuevoAdminConfirmar" required minlength="8" placeholder="Repite la contraseña">
                                 </div>
+                                <div class="col-12 d-none" id="bloqueCodigoVerifAdmin">
+                                    <label class="form-label small fw-semibold text-primary">Código de Verificación de Seguridad *</label>
+                                    <input type="text" class="form-control" id="nuevoAdminCodigoVerif" maxlength="10" placeholder="Ingresa el código enviado al correo">
+                                    <div class="form-text small text-muted">Se envió un código de seguridad al correo del administrador. Ingrésalo para completar el registro.</div>
+                                </div>
                                 <div class="col-12">
                                     <div class="alert alert-info py-2 px-3 small border-0 rounded-3 mb-0">
                                         <i class="bi bi-info-circle me-1"></i> El rol asignado será <strong>ADMIN</strong> en estado <strong>ACTIVO</strong>. La contraseña se guardará cifrada con BCrypt en una sola transacción JDBC.
@@ -414,29 +429,41 @@
         </div>
 
         <script>
-            // Búsqueda en tiempo real por nombre o correo
-            document.addEventListener('DOMContentLoaded', function () {
+            // Búsqueda y filtro combinado por nombre/correo y estado
+            function filtrarAdministradores() {
                 const searchInput = document.getElementById('inputBuscarAdmin');
-                if (searchInput) {
-                    searchInput.addEventListener('input', function () {
-                        const term = this.value.toLowerCase().trim();
-                        const rows = document.querySelectorAll('#tablaAdministradores tbody tr[data-search-target]');
-                        let visibles = 0;
-                        rows.forEach(function (row) {
-                            const fields = row.querySelectorAll('.search-field');
-                            let match = false;
-                            fields.forEach(function (f) {
-                                if (f.textContent.toLowerCase().includes(term)) {
-                                    match = true;
-                                }
-                            });
-                            if (match) {
-                                row.style.display = '';
-                                visibles++;
-                            } else {
-                                row.style.display = 'none';
+                const estadoSelect = document.getElementById('selectFiltroEstadoAdmin');
+                const term = searchInput ? searchInput.value.toLowerCase().trim() : '';
+                const estadoFiltro = estadoSelect ? estadoSelect.value.toUpperCase() : 'TODOS';
+                const rows = document.querySelectorAll('#tablaAdministradores tbody tr[data-search-target]');
+                rows.forEach(function (row) {
+                    const fields = row.querySelectorAll('.search-field');
+                    let matchTexto = term === '';
+                    if (!matchTexto) {
+                        fields.forEach(function (f) {
+                            if (f.textContent.toLowerCase().includes(term)) {
+                                matchTexto = true;
                             }
                         });
+                    }
+                    const badgeEstado = row.querySelector('.badge-status');
+                    const estadoFila = badgeEstado ? badgeEstado.textContent.trim().toUpperCase() : '';
+                    const matchEstado = (estadoFiltro === 'TODOS') || (estadoFila === estadoFiltro);
+                    row.style.display = (matchTexto && matchEstado) ? '' : 'none';
+                });
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                const searchInput = document.getElementById('inputBuscarAdmin');
+                const estadoSelect = document.getElementById('selectFiltroEstadoAdmin');
+                const btnLimpiar = document.getElementById('btnLimpiarFiltrosAdmin');
+                if (searchInput) searchInput.addEventListener('input', filtrarAdministradores);
+                if (estadoSelect) estadoSelect.addEventListener('change', filtrarAdministradores);
+                if (btnLimpiar) {
+                    btnLimpiar.addEventListener('click', function () {
+                        if (searchInput) searchInput.value = '';
+                        if (estadoSelect) estadoSelect.value = 'TODOS';
+                        filtrarAdministradores();
                     });
                 }
             });
@@ -467,6 +494,7 @@
                     return;
                 }
 
+                const codigoVerifEl = document.getElementById('nuevoAdminCodigoVerif');
                 const body = new URLSearchParams({
                     accion: 'crearAdministrador',
                     nombre: document.getElementById('nuevoAdminNombre').value.trim(),
@@ -474,7 +502,8 @@
                     correo: document.getElementById('nuevoAdminCorreo').value.trim(),
                     cargo: document.getElementById('nuevoAdminCargo').value.trim(),
                     contrasena: pass,
-                    confirmarContrasena: confPass
+                    confirmarContrasena: confPass,
+                    codigoVerificacion: codigoVerifEl ? codigoVerifEl.value.trim() : ''
                 });
 
                 try {
@@ -484,7 +513,14 @@
                         body: body.toString()
                     });
                     const data = await res.json();
-                    if (data.exito) {
+                    if (data.requiereVerificacion) {
+                        const bloque = document.getElementById('bloqueCodigoVerifAdmin');
+                        if (bloque) bloque.classList.remove('d-none');
+                        if (codigoVerifEl) codigoVerifEl.focus();
+                        btn.innerHTML = '<i class="bi bi-shield-check me-1"></i> Verificar y Registrar';
+                        btn.disabled = false;
+                        mostrarModalMensaje('Verificación Requerida', data.mensaje || 'Se envió un código de seguridad al correo. Ingrésalo para completar el registro.', 'info');
+                    } else if (data.exito) {
                         cerrarModal('modalNuevoAdministrador');
                         mostrarModalMensaje('Administrador Creado', data.mensaje || 'Administrador registrado con éxito.', 'success', () => window.location.reload());
                     } else {

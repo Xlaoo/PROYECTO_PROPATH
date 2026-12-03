@@ -169,18 +169,6 @@
                                                         onclick="verDetallePostulacionAdmin(this)">
                                                     <i class="bi bi-eye"></i>
                                                 </button>
-                                                <button type="button"
-                                                        class="btn-action btn-action-edit"
-                                                        title="Cambiar estado"
-                                                        data-bs-toggle="tooltip"
-                                                        data-id="<%= pos.getId() %>"
-                                                        data-estudiante="<%= SeguridadUtil.escaparHtml(pos.getEstudiante()) %>"
-                                                        data-oferta="<%= SeguridadUtil.escaparHtml(pos.getOferta()) %>"
-                                                        data-estado="<%= SeguridadUtil.escaparHtml(pos.getEstado()) %>"
-                                                        data-motivo="<%= pos.getMotivoRechazo() != null ? SeguridadUtil.escaparHtml(pos.getMotivoRechazo()) : "" %>"
-                                                        onclick="abrirModalEstadoPostulacionAdmin(this)">
-                                                    <i class="bi bi-pencil-square"></i>
-                                                </button>
                                                 
                                             </div>
                                         </td>

@@ -1,4 +1,4 @@
-<%@page contentType="text/html" pageEncoding="UTF-8"%>
+﻿<%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@page import="java.util.List"%>
 <%@page import="com.propath.modelo.OfertaPractica"%>
 <%@page import="com.propath.modelo.Empresa"%>
@@ -52,11 +52,6 @@
                             <p class="text-muted small mb-0">Revisa, modera y valida las convocatorias para prácticas preprofesionales publicadas</p>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <button type="button"
-                               class="btn btn-success rounded-pill px-3 py-2 fw-semibold shadow-sm"
-                               onclick="abrirModalNuevaOfertaAdmin()">
-                                <i class="bi bi-plus-circle-fill me-1"></i> Nueva Oferta
-                            </button>
                             <span class="badge bg-teal-subtle border px-3 py-2 rounded-pill fw-semibold" style="background-color: #FFF6DE; color: #B45309; border-color: #FFF6DE !important;">
                                 <i class="bi bi-briefcase-fill me-1"></i> <%= (listaOfertas != null ? listaOfertas.size() : 0) %> Ofertas en plataforma
                             </span>
@@ -167,44 +162,6 @@
                                                         data-estado="<%= SeguridadUtil.escaparHtml(ofr.getEstado()) %>"
                                                         onclick="verDetalleOfertaBtn(this)">
                                                     <i class="bi bi-eye"></i>
-                                                </button>
-                                                <button type="button"
-                                                        class="btn-action btn-action-edit"
-                                                        title="Editar oferta"
-                                                        data-bs-toggle="tooltip"
-                                                        data-id="<%= ofr.getId() %>"
-                                                        data-idempresa="<%= ofr.getIdEmpresa() %>"
-                                                        data-titulo="<%= SeguridadUtil.escaparHtml(ofr.getTitulo()) %>"
-                                                        data-carrera="<%= SeguridadUtil.escaparHtml(ofr.getCarrera()) %>"
-                                                        data-modalidad="<%= SeguridadUtil.escaparHtml(ofr.getModalidad()) %>"
-                                                        data-vacantes="<%= ofr.getVacantes() %>"
-                                                        data-fecha-limite="<%= ofr.getFechaLimite() != null ? SeguridadUtil.escaparHtml(ofr.getFechaLimite()) : "" %>"
-                                                        data-ubicacion="<%= ofr.getUbicacion() != null ? SeguridadUtil.escaparHtml(ofr.getUbicacion()) : "" %>"
-                                                        data-remuneracion="<%= ofr.getRemuneracion() != null ? SeguridadUtil.escaparHtml(ofr.getRemuneracion()) : "" %>"
-                                                        data-descripcion="<%= ofr.getDescripcion() != null ? SeguridadUtil.escaparHtml(ofr.getDescripcion()) : "" %>"
-                                                        data-requisitos="<%= ofr.getRequisitos() != null ? SeguridadUtil.escaparHtml(ofr.getRequisitos()) : "" %>"
-                                                        data-estado="<%= SeguridadUtil.escaparHtml(ofr.getEstado()) %>"
-                                                        onclick="abrirModalEditarOfertaAdmin(this)">
-                                                    <i class="bi bi-pencil-square"></i>
-                                                </button>
-                                                <button type="button"
-                                                        class="btn-action <%= esActiva ? "btn-action-warning" : "btn-action-approve" %>"
-                                                        title="<%= esActiva ? "Cerrar oferta" : "Activar oferta" %>"
-                                                        data-bs-toggle="tooltip"
-                                                        data-id="<%= ofr.getId() %>"
-                                                        data-estado="<%= esActiva ? "CERRADA" : "ACTIVA" %>"
-                                                        data-titulo="<%= SeguridadUtil.escaparHtml(ofr.getTitulo()) %>"
-                                                        onclick="cambiarEstadoOfertaAdmin(this.dataset.id, this.dataset.estado, this.dataset.titulo)">
-                                                    <i class="bi <%= esActiva ? "bi-lock-fill" : "bi-check-circle-fill" %>"></i>
-                                                </button>
-                                                <button type="button"
-                                                        class="btn-action btn-action-danger"
-                                                        title="Eliminar oferta"
-                                                        data-bs-toggle="tooltip"
-                                                        data-id="<%= ofr.getId() %>"
-                                                        data-titulo="<%= SeguridadUtil.escaparHtml(ofr.getTitulo()) %>"
-                                                        onclick="eliminarOfertaAdmin(this.dataset.id, this.dataset.titulo)">
-                                                    <i class="bi bi-trash"></i>
                                                 </button>
                                                 
 

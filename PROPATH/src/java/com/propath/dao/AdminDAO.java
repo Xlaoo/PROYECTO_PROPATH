@@ -121,12 +121,13 @@ public class AdminDAO {
                    + "u.nombre, u.apellidos, u.correo, u.rol, u.estado, u.fecha_registro "
                    + "FROM administradores a "
                    + "INNER JOIN usuarios u ON a.id_usuario = u.id_usuario "
-                   + "WHERE a.id_administrador = ?";
+                   + "WHERE a.id_administrador = ? OR a.id_usuario = ?";
 
         try (Connection conn = ConexionBD.getConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, idAdministrador);
+            ps.setInt(2, idAdministrador);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return mapearAdministrador(rs);
@@ -316,10 +317,11 @@ public class AdminDAO {
         String sql = "UPDATE usuarios u "
                    + "INNER JOIN administradores a ON u.id_usuario = a.id_usuario "
                    + "SET u.estado = 'INACTIVO' "
-                   + "WHERE a.id_administrador = ?";
+                   + "WHERE a.id_administrador = ? OR a.id_usuario = ?";
         try (Connection conn = ConexionBD.getConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idAdministrador);
+            ps.setInt(2, idAdministrador);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -336,10 +338,11 @@ public class AdminDAO {
         String sql = "UPDATE usuarios u "
                    + "INNER JOIN administradores a ON u.id_usuario = a.id_usuario "
                    + "SET u.estado = 'ACTIVO' "
-                   + "WHERE a.id_administrador = ?";
+                   + "WHERE a.id_administrador = ? OR a.id_usuario = ?";
         try (Connection conn = ConexionBD.getConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idAdministrador);
+            ps.setInt(2, idAdministrador);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();

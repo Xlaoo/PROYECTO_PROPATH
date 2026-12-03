@@ -294,6 +294,18 @@ public class AdminAccionServlet extends HttpServlet {
                 return;
             }
 
+            Administrador admEdit = adminDAO.obtenerAdministradorPorId(id);
+            if (admEdit == null) {
+                response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+                response.getWriter().write("{\"exito\":false,\"mensaje\":\"Administrador no encontrado.\"}");
+                return;
+            }
+            if (admEdit.getIdUsuario() == 60 || (admEdit.getUsuario() != null && admEdit.getUsuario().esAdminPrincipal())) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.getWriter().write("{\"exito\":false,\"prohibido\":true,\"mensaje\":\"El administrador principal del sistema está protegido y no puede modificarse mediante esta acción.\"}");
+                return;
+            }
+
             String nombre = request.getParameter("nombre");
             String apellidos = request.getParameter("apellidos");
             String cargo = request.getParameter("cargo");
@@ -313,6 +325,18 @@ public class AdminAccionServlet extends HttpServlet {
             if (!usuarioLogueado.esAdminPrincipal()) {
                 response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                 response.getWriter().write("{\"exito\":false,\"prohibido\":true,\"mensaje\":\"Acceso restringido al Administrador Principal.\"}");
+                return;
+            }
+
+            Administrador admEdit = adminDAO.obtenerAdministradorPorId(id);
+            if (admEdit == null) {
+                response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+                response.getWriter().write("{\"exito\":false,\"mensaje\":\"Administrador no encontrado.\"}");
+                return;
+            }
+            if (admEdit.getIdUsuario() == 60 || (admEdit.getUsuario() != null && admEdit.getUsuario().esAdminPrincipal())) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.getWriter().write("{\"exito\":false,\"prohibido\":true,\"mensaje\":\"El administrador principal del sistema está protegido y no puede modificarse mediante esta acción.\"}");
                 return;
             }
 

@@ -131,6 +131,13 @@ public class OfertaEmpresaServlet extends HttpServlet {
             return;
         }
         String accion = request.getParameter("accion");
+        if ("activarCuenta".equalsIgnoreCase(accion)) {
+            usuarioDAO.actualizarEstado(usuario.getId(), "ACTIVO");
+            usuario.setEstado("ACTIVO");
+            session.removeAttribute("cuentaInactiva");
+            response.sendRedirect(request.getContextPath() + "/empresa/dashboard.jsp?exito=cuenta_activada");
+            return;
+        }
         response.setHeader("Cache-Control", "no-store");
         if ("cv".equals(accion)) {
             DocumentoEstudiante doc = documentoDAO.obtenerCvPorEstudiante(idEstudiante);
@@ -267,6 +274,13 @@ public class OfertaEmpresaServlet extends HttpServlet {
         }
 
         String accion = request.getParameter("accion");
+        if ("activarCuenta".equalsIgnoreCase(accion)) {
+            usuarioDAO.actualizarEstado(usuario.getId(), "ACTIVO");
+            usuario.setEstado("ACTIVO");
+            session.removeAttribute("cuentaInactiva");
+            response.sendRedirect(request.getContextPath() + "/empresa/dashboard.jsp?exito=cuenta_activada");
+            return;
+        }
 
         if (!"actualizarPerfilEmpresa".equalsIgnoreCase(accion) && !"darDeBaja".equalsIgnoreCase(accion)) {
             Empresa empresaActual = empresaDAO.obtenerPorId(idEmpresa);

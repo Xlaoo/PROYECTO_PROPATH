@@ -65,11 +65,6 @@
                                                 empleadoras registradas en ProPath</p>
                                         </div>
                                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                                            <button type="button"
-                                                class="btn btn-success rounded-pill px-3 py-2 fw-semibold shadow-sm"
-                                                onclick="abrirModalNuevaEmpresa()">
-                                                <i class="bi bi-building-add me-1"></i> Nueva Empresa
-                                            </button>
                                             <a href="${pageContext.request.contextPath}/admin/empresas/dashboard"
                                                 class="btn btn-primary rounded-pill px-3 py-2 fw-semibold shadow-sm">
                                                 <i class="bi bi-bar-chart-line-fill me-1"></i> Ver dashboard de empresas
@@ -195,7 +190,6 @@
                                                                 <td class="text-center">
                                                                     <div
                                                                         class="action-btn-group justify-content-center">
-                                                                        <% if (cuentaActiva) { %>
                                                                         <button type="button"
                                                                             class="btn-action btn-action-view"
                                                                             title="Ver detalle" data-bs-toggle="tooltip"
@@ -213,6 +207,7 @@
                                                                             <i class="bi bi-eye"></i>
                                                                         </button>
 
+<% if (cuentaActiva) { %>
 <button type="button"
         class="btn-action btn-action-edit"
         title="Editar empresa"
@@ -229,9 +224,7 @@
         onclick="abrirModalEditarEmpresa(this)">
     <i class="bi bi-pencil-square"></i>
 </button>
-
-<% } %>
-<% if ("INACTIVA".equalsIgnoreCase(emp.getEstado()) || "INACTIVO".equalsIgnoreCase(emp.getEstado())) { %>
+<% } else { %>
 <button type="button"
         class="btn-action btn-action-danger"
         title="Eliminar empresa"

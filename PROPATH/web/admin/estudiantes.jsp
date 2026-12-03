@@ -55,11 +55,6 @@
                             <p class="text-muted small mb-0">Administra los estudiantes postulantes registrados para prácticas preprofesionales</p>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <button type="button"
-                               class="btn btn-success rounded-pill px-3 py-2 fw-semibold shadow-sm"
-                               onclick="abrirModalNuevoEstudiante()">
-                                <i class="bi bi-person-plus-fill me-1"></i> Nuevo Estudiante
-                            </button>
                             <a href="${pageContext.request.contextPath}/admin/estudiantes/dashboard" 
                                class="btn btn-primary rounded-pill px-3 py-2 fw-semibold shadow-sm">
                                 <i class="bi bi-bar-chart-line-fill me-1"></i> Ver dashboard de estudiantes
@@ -177,7 +172,6 @@
                                         </td>
                                         <td class="text-center">
                                             <div class="action-btn-group justify-content-center">
-                                                <% if (esActivo) { %>
                                                 <button type="button" 
                                                         class="btn-action btn-action-view" 
                                                         title="Ver detalle"
@@ -203,6 +197,7 @@
 </svg>
                                                 </button>
 
+                                                <% if (esActivo) { %>
                                                 <button type="button" 
                                                         class="btn-action btn-action-edit" 
                                                         title="Editar estudiante"
@@ -220,7 +215,16 @@
                                                         onclick="abrirModalEditarEstudiante(this)">
                                                     <i class="bi bi-pencil-square"></i>
                                                 </button>
-
+                                                <% } else { %>
+                                                <button type="button"
+                                                        class="btn-action btn-action-danger"
+                                                        title="Eliminar estudiante"
+                                                        data-bs-toggle="tooltip"
+                                                        data-id="<%= est.getId() %>"
+                                                        data-nombre="<%= HtmlUtil.escape((est.getNombre() != null ? est.getNombre() : "") + " " + (est.getApellido() != null ? est.getApellido() : "")).trim() %>"
+                                                        onclick="confirmarEliminarEstudiante(this.dataset.id, this.dataset.nombre)">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
                                                 <% } %>
                                                 
                                             </div>
@@ -635,6 +639,36 @@ badge.className = 'badge-status ' +
             window.abrirModalEditarEstudiante = abrirModalEditarEstudiante;
             window.ejecutarGuardarEditarEstudiante = ejecutarGuardarEditarEstudiante;
             window.eliminarEstudiante = eliminarEstudiante;
+
+            function confirmarEliminarEstudiante(id, nombre) {
+                mostrarModalConfirmacion(
+                    'Dar de Baja Estudiante',
+                    '¿Está seguro de dar de baja al estudiante "' + nombre + '"? Si tiene postulaciones o registros asociados, se desactivará su cuenta (estado INACTIVO) para preservar el historial.',
+                    async function () {
+                        const body = new URLSearchParams({
+                            accion: 'eliminar',
+                            recurso: 'estudiantes',
+                            id: id
+                        });
+                        try {
+                            const res = await fetch('${pageContext.request.contextPath}/admin/accion', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                                body: body.toString()
+                            });
+                            const data = await res.json();
+                            if (data.exito) {
+                                location.reload();
+                            } else {
+                                alert(data.mensaje || 'No se pudo dar de baja al estudiante.');
+                            }
+                        } catch (e) {
+                            alert('Error de conexión al procesar la baja.');
+                        }
+                    }
+                );
+            }
+            window.confirmarEliminarEstudiante = confirmarEliminarEstudiante;
         </script>
         <script src="${pageContext.request.contextPath}/js/bootstrap6-compat.js"></script>
     <script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>

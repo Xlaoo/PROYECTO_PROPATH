@@ -43,9 +43,37 @@ public class EstudianteAuthFilter implements Filter {
                     if ("ESTUDIANTE".equalsIgnoreCase(rol) || "ADMIN".equalsIgnoreCase(rol)) {
                         com.propath.dao.UsuarioDAO usuarioDAO = new com.propath.dao.UsuarioDAO();
                         String estadoActual = usuarioDAO.obtenerEstadoPorId(usuario.getId());
-                        if ("ACTIVO".equalsIgnoreCase(estadoActual)) {
+                        if ("ACTIVO".equalsIgnoreCase(estadoActual) || "INACTIVO".equalsIgnoreCase(estadoActual)) {
                             usuario.setEstado(estadoActual);
                             autorizado = true;
+                            boolean inactiva = "INACTIVO".equalsIgnoreCase(estadoActual);
+                            if (inactiva) {
+                                session.setAttribute("cuentaInactiva", Boolean.TRUE);
+                                httpRequest.setAttribute("cuentaInactiva", Boolean.TRUE);
+                                String uri = httpRequest.getRequestURI();
+                                String ctx = httpRequest.getContextPath();
+                                String relUri = (uri != null && uri.startsWith(ctx)) ? uri.substring(ctx.length()) : uri;
+                                String accion = httpRequest.getParameter("accion");
+                                boolean esRutaPermitida = "/estudiante/dashboard.jsp".equals(relUri)
+                                        || "/estudiante/dashboard".equals(relUri)
+                                        || (("/estudiante/postular".equals(relUri) || "/PostularServlet".equals(relUri))
+                                            && "activarCuenta".equalsIgnoreCase(accion)
+                                            && "POST".equalsIgnoreCase(httpRequest.getMethod()));
+                                if (!esRutaPermitida) {
+                                    boolean esAjax = "XMLHttpRequest".equalsIgnoreCase(httpRequest.getHeader("X-Requested-With"))
+                                            || (relUri != null && (relUri.contains("/chat") || relUri.contains("/mejoras")));
+                                    if (esAjax) {
+                                        httpResponse.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                                        httpResponse.setContentType("application/json;charset=UTF-8");
+                                        httpResponse.getWriter().write("{\"exito\":false,\"cuentaInactiva\":true,\"mensaje\":\"Cuenta inactiva. Activa tu cuenta desde tu perfil para usar esta función.\"}");
+                                        return;
+                                    }
+                                    httpResponse.sendRedirect(ctx + "/estudiante/dashboard.jsp?tab=perfil&error=cuenta_inactiva");
+                                    return;
+                                }
+                            } else {
+                                session.removeAttribute("cuentaInactiva");
+                            }
                         } else {
                             try {
                                 session.invalidate();

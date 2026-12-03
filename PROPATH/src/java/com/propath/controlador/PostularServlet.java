@@ -70,7 +70,7 @@ public class PostularServlet extends HttpServlet {
 
         Usuario usuario = (Usuario) session.getAttribute("usuarioLogueado");
 
-        if (!"ACTIVO".equalsIgnoreCase(usuario.getEstado()) || !"ESTUDIANTE".equalsIgnoreCase(usuario.getRol())) {
+        if (!"ESTUDIANTE".equalsIgnoreCase(usuario.getRol())) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
@@ -78,6 +78,28 @@ public class PostularServlet extends HttpServlet {
         Integer idEstudiante = usuario.getIdEstudiante();
 
         if (idEstudiante == null || idEstudiante <= 0) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+
+        String accionEarly = request.getParameter("accion");
+        if ("activarCuenta".equalsIgnoreCase(accionEarly)) {
+            String estadoActual = usuarioDAO.obtenerEstadoPorId(usuario.getId());
+            if ("INACTIVO".equalsIgnoreCase(estadoActual)) {
+                boolean actualizado = usuarioDAO.actualizarEstado(usuario.getId(), "ACTIVO");
+                if (actualizado) {
+                    usuario.setEstado("ACTIVO");
+                    session.setAttribute("usuarioLogueado", usuario);
+                    session.removeAttribute("cuentaInactiva");
+                    response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp?exito=cuenta_activada");
+                    return;
+                }
+            }
+            response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp?tab=perfil&error=cuenta_inactiva");
+            return;
+        }
+
+        if (!"ACTIVO".equalsIgnoreCase(usuario.getEstado())) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
@@ -132,6 +154,30 @@ public class PostularServlet extends HttpServlet {
         }
 
         Usuario usuario = (Usuario) session.getAttribute("usuarioLogueado");
+        String accionPost = request.getParameter("accion");
+        if ("activarCuenta".equalsIgnoreCase(accionPost)) {
+            if (!"ESTUDIANTE".equalsIgnoreCase(usuario.getRol())) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                return;
+            }
+            String estadoActual = usuarioDAO.obtenerEstadoPorId(usuario.getId());
+            if ("INACTIVO".equalsIgnoreCase(estadoActual)) {
+                boolean actualizado = usuarioDAO.actualizarEstado(usuario.getId(), "ACTIVO");
+                String estadoConfirmado = usuarioDAO.obtenerEstadoPorId(usuario.getId());
+                if (actualizado && "ACTIVO".equalsIgnoreCase(estadoConfirmado)) {
+                    usuario.setEstado("ACTIVO");
+                    session.setAttribute("usuarioLogueado", usuario);
+                    session.removeAttribute("cuentaInactiva");
+                    response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp?exito=cuenta_activada");
+                    return;
+                }
+                response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp?tab=perfil&error=" + URLEncoder
+                        .encode("No se pudo activar la cuenta en la base de datos.", StandardCharsets.UTF_8));
+                return;
+            }
+            response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp?tab=perfil&error=cuenta_inactiva");
+            return;
+        }
         if (usuario.getEstado() != null && !usuario.getEstado().equalsIgnoreCase("ACTIVO")) {
             session.invalidate();
             response.sendRedirect(request.getContextPath() + "/login.jsp?error=" + URLEncoder
@@ -260,6 +306,12 @@ public class PostularServlet extends HttpServlet {
             usuarioDAO.actualizarEstado(usuario.getId(), "INACTIVO");
             session.invalidate();
             response.sendRedirect(request.getContextPath() + "/login.jsp?exito=cuenta_desactivada");
+            return;
+        } else if ("activarCuenta".equalsIgnoreCase(accion)) {
+            usuarioDAO.actualizarEstado(usuario.getId(), "ACTIVO");
+            usuario.setEstado("ACTIVO");
+            session.removeAttribute("cuentaInactiva");
+            response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp?exito=cuenta_activada");
             return;
         } else if ("actualizarPerfil".equalsIgnoreCase(accion)) {
             String dni = request.getParameter("dni");

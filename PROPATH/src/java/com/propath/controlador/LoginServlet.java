@@ -123,7 +123,9 @@ public class LoginServlet extends HttpServlet {
 
         // Validación estricta del estado de la cuenta en el servidor
         String estado = usuario.getEstado() != null ? usuario.getEstado().trim().toUpperCase(Locale.ROOT) : "INACTIVO";
-        if (!"ACTIVO".equalsIgnoreCase(estado)) {
+        boolean esRolModoRestringido = "ESTUDIANTE".equalsIgnoreCase(usuario.getRol()) || "EMPRESA".equalsIgnoreCase(usuario.getRol());
+        boolean permitidoInactivo = "INACTIVO".equalsIgnoreCase(estado) && esRolModoRestringido;
+        if (!"ACTIVO".equalsIgnoreCase(estado) && !permitidoInactivo) {
             String msg = "Tu cuenta se encuentra en estado " + estado.toLowerCase()
                     + ". Comunícate con el administrador.";
             if ("BLOQUEADO".equalsIgnoreCase(estado)) {
