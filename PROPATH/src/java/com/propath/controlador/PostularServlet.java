@@ -344,6 +344,11 @@ public class PostularServlet extends HttpServlet {
                         URLEncoder.encode("El DNI debe contener exactamente 8 dígitos numéricos.", StandardCharsets.UTF_8));
                 return;
             }
+            if (dni != null && !dni.trim().isEmpty() && estudianteDAO.existeDniEnOtroEstudiante(dni.trim(), idEstudiante)) {
+                response.sendRedirect(request.getContextPath() + "/estudiante/dashboard.jsp?error=" +
+                        URLEncoder.encode("Este DNI ya está registrado en otra cuenta de estudiante.", StandardCharsets.UTF_8));
+                return;
+            }
 
             if (telefono != null && !telefono.trim().isEmpty()) {
                 if (!com.propath.conexion.SeguridadUtil.esCelularValido(telefono)) {

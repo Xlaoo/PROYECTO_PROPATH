@@ -499,6 +499,12 @@ public class OfertaEmpresaServlet extends HttpServlet {
                                 StandardCharsets.UTF_8));
                 return;
             }
+            if (empresaDAO.existeRucEnOtraEmpresa(rucParam.trim(), idEmpresa)) {
+                response.sendRedirect(request.getContextPath() + "/empresa/dashboard.jsp?error=" +
+                        URLEncoder.encode("Este RUC ya está registrado en otra cuenta de empresa.",
+                                StandardCharsets.UTF_8));
+                return;
+            }
 
             if (telefono != null && !telefono.trim().isEmpty()) {
                 if (!com.propath.conexion.SeguridadUtil.esCelularValido(telefono)) {

@@ -112,6 +112,24 @@ public class EstudianteDAO {
         return null;
     }
 
+    public boolean existeDniEnOtroEstudiante(String dni, int idEstudianteExcluir) {
+        if (dni == null || dni.trim().isEmpty()) {
+            return false;
+        }
+        String sql = "SELECT 1 FROM estudiantes WHERE dni = ? AND id_estudiante <> ? LIMIT 1";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, dni.trim());
+            ps.setInt(2, idEstudianteExcluir);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
     public Estudiante obtenerPorDni(String dni) {
         if (dni == null || dni.trim().isEmpty()) {
             return null;

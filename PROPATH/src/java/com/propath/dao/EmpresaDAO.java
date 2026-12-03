@@ -109,6 +109,24 @@ public class EmpresaDAO {
         return null;
     }
 
+    public boolean existeRucEnOtraEmpresa(String ruc, int idEmpresaExcluir) {
+        if (ruc == null || ruc.trim().isEmpty()) {
+            return false;
+        }
+        String sql = "SELECT 1 FROM empresas WHERE ruc = ? AND id_empresa <> ? LIMIT 1";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, ruc.trim());
+            ps.setInt(2, idEmpresaExcluir);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
     public Empresa obtenerPorRuc(String ruc) {
         if (ruc == null || ruc.trim().isEmpty()) {
             return null;
