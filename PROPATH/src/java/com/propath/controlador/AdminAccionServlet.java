@@ -1014,22 +1014,22 @@ public class AdminAccionServlet extends HttpServlet {
                 }
             } else if ("empresa".equalsIgnoreCase(recurso) || "empresas".equalsIgnoreCase(recurso)) {
                 Empresa empExistente = empresaDAO.obtenerPorId(id);
-                int cantOfertas = empresaDAO.contarOfertas(id);
-                if (cantOfertas > 0) {
-                    if (empExistente != null && "INACTIVO".equalsIgnoreCase(empExistente.getEstadoCuenta())) {
-                        ok = true;
-                        mensaje = "La empresa ya se encuentra inactiva y conserva su historial de ofertas.";
-                    } else {
+                if (empExistente != null && "INACTIVO".equalsIgnoreCase(empExistente.getEstadoCuenta())) {
+                    ok = true;
+                    mensaje = "El registro ya se encuentra inactivo.";
+                } else {
+                    int cantOfertas = empresaDAO.contarOfertas(id);
+                    if (cantOfertas > 0) {
                         ok = empresaDAO.darDeBaja(id);
                         if (ok) {
                             mensaje = "La empresa tiene ofertas o registros asociados. Se procedió a desactivar su cuenta (estado INACTIVO) para preservar el historial.";
                         } else {
                             mensaje = "No se pudo desactivar la cuenta de la empresa.";
                         }
+                    } else {
+                        ok = empresaDAO.eliminar(id);
+                        mensaje = ok ? "Empresa eliminada exitosamente." : "No se pudo eliminar la empresa.";
                     }
-                } else {
-                    ok = empresaDAO.eliminar(id);
-                    mensaje = ok ? "Empresa eliminada exitosamente." : "No se pudo eliminar la empresa.";
                 }
             } else if ("estudiante".equalsIgnoreCase(recurso) || "estudiantes".equalsIgnoreCase(recurso)) {
                 Estudiante estExistente = estudianteDAO.obtenerPorId(id);

@@ -191,6 +191,7 @@
                                                                 <td class="text-center">
                                                                     <div
                                                                         class="action-btn-group justify-content-center">
+                                                                        <% if (cuentaActiva) { %>
                                                                         <button type="button"
                                                                             class="btn-action btn-action-view"
                                                                             title="Ver detalle" data-bs-toggle="tooltip"
@@ -207,7 +208,7 @@
                                                                             onclick="verDetalleEmpresaBtn(this)">
                                                                             <i class="bi bi-eye"></i>
                                                                         </button>
-                                                                        <% if (cuentaActiva) { %>
+
 <button type="button"
         class="btn-action btn-action-edit"
         title="Editar empresa"
@@ -226,7 +227,7 @@
 </button>
 
 <% } %>
-<% if (!cuentaActiva || "INACTIVA".equalsIgnoreCase(emp.getEstado()) || "INACTIVO".equalsIgnoreCase(emp.getEstado())) { %>
+<% if ("INACTIVA".equalsIgnoreCase(emp.getEstado()) || "INACTIVO".equalsIgnoreCase(emp.getEstado())) { %>
 <button type="button"
         class="btn-action btn-action-danger"
         title="Eliminar empresa"
