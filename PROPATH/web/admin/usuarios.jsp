@@ -264,14 +264,7 @@
                                                                                             <i class="bi bi-eye"></i>
                                                                                         </button>
                                                                                         
-                                                                                        <button type="button"
-                                                                                            class="btn-action btn-action-danger"
-                                                                                            title="Eliminar usuario"
-                                                                                            data-id="<%= u.getId() %>"
-                                                                                            data-nombre="<%= HtmlUtil.escape(u.getNombre() + (u.getApellidos() != null ? " " + u.getApellidos() : "")) %>"
-                                                                                            onclick="eliminarUsuario(this.dataset.id, this.dataset.nombre)">
-                                                                                            <i class="bi bi-trash"></i>
-                                                                                        </button>
+                                                                                        
                                                                                     </div>
                                                                                 </td>
                                                                             </tr>

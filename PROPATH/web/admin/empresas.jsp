@@ -227,6 +227,7 @@
 </button>
 
 <% } %>
+<% if ("INACTIVA".equalsIgnoreCase(emp.getEstado()) || "INACTIVO".equalsIgnoreCase(emp.getEstado())) { %>
 <button type="button"
         class="btn-action btn-action-danger"
         title="Eliminar empresa"
@@ -236,6 +237,7 @@
         onclick="confirmarEliminarEmpresa(this.dataset.id, this.dataset.razon)">
     <i class="bi bi-trash"></i>
 </button>
+<% } %>
                                                                     </div>
                                                                 </td>
                                                             </tr>
@@ -679,7 +681,7 @@
                             </div>
                         </div>
 
-                        <script type="module" src="${pageContext.request.contextPath}/js/script.js"></script>
+                        <script src="${pageContext.request.contextPath}/js/script.js"></script>
                     </body>
 
                     </html>

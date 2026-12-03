@@ -165,16 +165,7 @@
                                                     <i class="bi bi-eye"></i>
                                                 </button>
                                                 
-                                                <button type="button"
-                                                        class="btn-action <%= esActiva ? "btn-action-warning" : "btn-action-approve" %>"
-                                                        title="<%= esActiva ? "Cerrar oferta" : "Activar oferta" %>"
-                                                        data-bs-toggle="tooltip"
-                                                        data-id="<%= ofr.getId() %>"
-                                                        data-estado="<%= esActiva ? "CERRADA" : "ACTIVA" %>"
-                                                        data-titulo="<%= SeguridadUtil.escaparHtml(ofr.getTitulo()) %>"
-                                                        onclick="cambiarEstadoOfertaAdmin(this.dataset.id, this.dataset.estado, this.dataset.titulo)">
-                                                    <i class="bi <%= esActiva ? "bi-lock-fill" : "bi-check-circle-fill" %>"></i>
-                                                </button>
+
                                                 
                                             </div>
                                         </td>
@@ -478,6 +469,6 @@
         </script>
         <script src="${pageContext.request.contextPath}/js/bootstrap6-compat.js"></script>
     <script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
-        <script type="module" src="${pageContext.request.contextPath}/js/script.js"></script>
+        <script src="${pageContext.request.contextPath}/js/script.js"></script>
     </body>
 </html>

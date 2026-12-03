@@ -218,15 +218,7 @@
                                                 </button>
 
                                                 <% } %>
-                                                <button type="button" 
-                                                        class="btn-action btn-action-danger" 
-                                                        title="Eliminar estudiante"
-                                                        data-bs-toggle="tooltip"
-                                                        data-id="<%= est.getId() %>"
-                                                        data-nombre="<%= HtmlUtil.escape(est.getNombreCompleto()) %>"
-                                                        onclick="eliminarEstudiante(this.dataset.id, this.dataset.nombre)">
-                                                    <i class="bi bi-trash"></i>
-                                                </button>
+                                                
                                             </div>
                                         </td>
                                     </tr>
@@ -642,6 +634,6 @@ badge.className = 'badge-status ' +
         </script>
         <script src="${pageContext.request.contextPath}/js/bootstrap6-compat.js"></script>
     <script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
-        <script type="module" src="${pageContext.request.contextPath}/js/script.js"></script>
+        <script src="${pageContext.request.contextPath}/js/script.js"></script>
     </body>
 </html>
