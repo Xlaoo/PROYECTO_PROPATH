@@ -60,9 +60,9 @@
                     <div class="alert alert-primary d-flex align-items-center mb-4 py-3 px-4 rounded-3 border-primary-subtle shadow-sm" role="alert">
                         <i class="bi bi-shield-check fs-4 me-3 text-primary flex-shrink-0"></i>
                         <div>
-                            <div class="fw-bold text-primary mb-1">Supervisión y Gestión Administrativa</div>
+                            <div class="fw-bold text-primary mb-1">Supervisión y Consulta Administrativa</div>
                             <div class="small text-secondary">
-                                Puedes consultar el cuestionario completo de cada postulante, moderar su estado (<em>Postulado, En revisión, Seleccionado, No seleccionado</em>) o eliminar registros inválidos.
+                                Puedes consultar el detalle y el cuestionario completo de cada postulación registrada en la plataforma.
                             </div>
                         </div>
                     </div>
@@ -169,19 +169,6 @@
                                                         onclick="verDetallePostulacionAdmin(this)">
                                                     <i class="bi bi-eye"></i>
                                                 </button>
-                                                <button type="button"
-                                                        class="btn-action btn-action-edit"
-                                                        title="Cambiar estado"
-                                                        data-bs-toggle="tooltip"
-                                                        data-id="<%= pos.getId() %>"
-                                                        data-estudiante="<%= SeguridadUtil.escaparHtml(pos.getEstudiante()) %>"
-                                                        data-oferta="<%= SeguridadUtil.escaparHtml(pos.getOferta()) %>"
-                                                        data-estado="<%= SeguridadUtil.escaparHtml(pos.getEstado()) %>"
-                                                        data-motivo="<%= pos.getMotivoRechazo() != null ? SeguridadUtil.escaparHtml(pos.getMotivoRechazo()) : "" %>"
-                                                        onclick="abrirModalEstadoPostulacionAdmin(this)">
-                                                    <i class="bi bi-pencil-square"></i>
-                                                </button>
-                                                
                                             </div>
                                         </td>
                                     </tr>
@@ -355,8 +342,14 @@
 
                         const card = document.createElement('div');
                         card.className = 'border rounded-3 p-3 bg-light bg-opacity-50';
-                        card.innerHTML = '<div class="fw-semibold text-dark small mb-1">' + num + '. ' + textoPregunta + '</div>'
-                                       + '<div class="small text-secondary ps-3 border-start border-2 border-primary">' + textoRespuesta + '</div>';
+                        const pregEl = document.createElement('div');
+                        pregEl.className = 'fw-semibold text-dark small mb-1';
+                        pregEl.textContent = num + '. ' + textoPregunta;
+                        const respEl = document.createElement('div');
+                        respEl.className = 'small text-secondary ps-3 border-start border-2 border-primary';
+                        respEl.textContent = textoRespuesta;
+                        card.appendChild(pregEl);
+                        card.appendChild(respEl);
                         contenedor.appendChild(card);
                     });
                 } catch (err) {
