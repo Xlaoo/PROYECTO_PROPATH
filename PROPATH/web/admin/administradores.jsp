@@ -295,23 +295,7 @@
                                 </div>
                                 <div class="col-12">
                                     <div class="alert alert-info py-2 px-3 small border-0 rounded-3 mb-0">
-                                        <i class="bi bi-info-circle me-1"></i> El rol asignado será <strong>ADMIN</strong> en estado <strong>ACTIVO</strong>. Se enviará un código de verificación al correo ingresado antes de activar la cuenta.
-                                    </div>
-                                </div>
-                                <div class="col-12 d-none" id="bloqueVerificacionNuevoAdmin">
-                                    <div class="p-3 bg-primary-subtle border border-primary-subtle rounded-3">
-                                        <label class="form-label small fw-bold text-primary mb-1">
-                                            <i class="bi bi-envelope-check-fill me-1"></i> Código de Verificación de Correo *
-                                        </label>
-                                        <p class="small text-secondary mb-2" id="msgVerificacionNuevoAdmin">
-                                            Ingresa el código de 6 dígitos enviado al correo electrónico del nuevo administrador.
-                                        </p>
-                                        <div class="input-group">
-                                            <input type="text" class="form-control text-center fw-bold" id="nuevoAdminCodigoVerif" maxlength="6" placeholder="Ej. 123456" autocomplete="off">
-                                            <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" onclick="reenviarCodigoNuevoAdmin()">
-                                                <i class="bi bi-arrow-repeat me-1"></i> Reenviar
-                                            </button>
-                                        </div>
+                                        <i class="bi bi-info-circle me-1"></i> El rol asignado será <strong>ADMIN</strong> en estado <strong>ACTIVO</strong>. La contraseña se guardará cifrada con BCrypt en una sola transacción JDBC.
                                     </div>
                                 </div>
                             </div>
@@ -457,50 +441,13 @@
                 }
             });
 
-            function resetearModalNuevoAdmin() {
-                const form = document.getElementById('formNuevoAdministrador');
-                if (form) form.reset();
-                const bloque = document.getElementById('bloqueVerificacionNuevoAdmin');
-                if (bloque) bloque.classList.add('d-none');
-                const codInput = document.getElementById('nuevoAdminCodigoVerif');
-                if (codInput) {
-                    codInput.value = '';
-                    codInput.required = false;
-                }
-                ['nuevoAdminNombre', 'nuevoAdminApellidos', 'nuevoAdminCorreo', 'nuevoAdminCargo', 'nuevoAdminContrasena', 'nuevoAdminConfirmar'].forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.readOnly = false;
-                });
-                const btn = document.getElementById('btnGuardarNuevoAdmin');
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="bi bi-check2 me-1"></i> Registrar Administrador';
-                }
-            }
-
-            document.addEventListener('DOMContentLoaded', function () {
-                const modalNuevoEl = document.getElementById('modalNuevoAdministrador');
-                if (modalNuevoEl) {
-                    modalNuevoEl.addEventListener('hidden.bs.modal', resetearModalNuevoAdmin);
-                }
-            });
-
-            async function reenviarCodigoNuevoAdmin() {
-                const codInput = document.getElementById('nuevoAdminCodigoVerif');
-                if (codInput) codInput.value = '';
-                await guardarNuevoAdministrador(true);
-            }
-
             // Guardar nuevo administrador
-            async function guardarNuevoAdministrador(esReenvio) {
+            async function guardarNuevoAdministrador() {
                 const btn = document.getElementById('btnGuardarNuevoAdmin');
                 btn.disabled = true;
 
                 const pass = document.getElementById('nuevoAdminContrasena').value.trim();
                 const confPass = document.getElementById('nuevoAdminConfirmar').value.trim();
-                const bloqueVerif = document.getElementById('bloqueVerificacionNuevoAdmin');
-                const enPasoVerif = bloqueVerif && !bloqueVerif.classList.contains('d-none') && !esReenvio;
-                const codigoVerif = document.getElementById('nuevoAdminCodigoVerif') ? document.getElementById('nuevoAdminCodigoVerif').value.trim() : '';
 
                 if (pass.length < 8) {
                     mostrarModalMensaje('Seguridad', 'La contraseña inicial debe tener al menos 8 caracteres.', 'warning');
@@ -508,8 +455,8 @@
                     return;
                 }
 
-                if (!/^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,}$/.test(pass) || /\s/.test(pass)) {
-                    mostrarModalMensaje('Seguridad', 'La contraseña debe tener mínimo 8 caracteres, al menos una letra, un número y un carácter especial (sin espacios).', 'warning');
+                if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(pass)) {
+                    mostrarModalMensaje('Seguridad', 'La contraseña debe combinar letras y números.', 'warning');
                     btn.disabled = false;
                     return;
                 }
@@ -520,13 +467,7 @@
                     return;
                 }
 
-                if (enPasoVerif && !codigoVerif) {
-                    mostrarModalMensaje('Verificación requerida', 'Ingresa el código de verificación enviado al correo.', 'warning');
-                    btn.disabled = false;
-                    return;
-                }
-
-                const params = {
+                const body = new URLSearchParams({
                     accion: 'crearAdministrador',
                     nombre: document.getElementById('nuevoAdminNombre').value.trim(),
                     apellidos: document.getElementById('nuevoAdminApellidos').value.trim(),
@@ -534,11 +475,7 @@
                     cargo: document.getElementById('nuevoAdminCargo').value.trim(),
                     contrasena: pass,
                     confirmarContrasena: confPass
-                };
-                if (enPasoVerif && codigoVerif) {
-                    params.codigoVerificacion = codigoVerif;
-                }
-                const body = new URLSearchParams(params);
+                });
 
                 try {
                     const res = await fetch('${pageContext.request.contextPath}/admin/accion', {
@@ -547,23 +484,7 @@
                         body: body.toString()
                     });
                     const data = await res.json();
-                    if (data.exito && data.requiereVerificacion) {
-                        if (bloqueVerif) bloqueVerif.classList.remove('d-none');
-                        const msgEl = document.getElementById('msgVerificacionNuevoAdmin');
-                        if (msgEl && data.mensaje) msgEl.textContent = data.mensaje;
-                        const codInput = document.getElementById('nuevoAdminCodigoVerif');
-                        if (codInput) {
-                            codInput.required = true;
-                            codInput.focus();
-                        }
-                        ['nuevoAdminNombre', 'nuevoAdminApellidos', 'nuevoAdminCorreo', 'nuevoAdminCargo', 'nuevoAdminContrasena', 'nuevoAdminConfirmar'].forEach(id => {
-                            const el = document.getElementById(id);
-                            if (el) el.readOnly = true;
-                        });
-                        btn.innerHTML = '<i class="bi bi-shield-check me-1"></i> Verificar y Registrar';
-                        btn.disabled = false;
-                        if (window.mostrarToast) mostrarToast(data.mensaje || 'Código enviado al correo.', 'info');
-                    } else if (data.exito) {
+                    if (data.exito) {
                         cerrarModal('modalNuevoAdministrador');
                         mostrarModalMensaje('Administrador Creado', data.mensaje || 'Administrador registrado con éxito.', 'success', () => window.location.reload());
                     } else {
