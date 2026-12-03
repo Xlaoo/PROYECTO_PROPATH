@@ -55,7 +55,11 @@
                             <p class="text-muted small mb-0">Administra los estudiantes postulantes registrados para prácticas preprofesionales</p>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                            
+                            <button type="button"
+                               class="btn btn-success rounded-pill px-3 py-2 fw-semibold shadow-sm"
+                               onclick="abrirModalNuevoEstudiante()">
+                                <i class="bi bi-person-plus-fill me-1"></i> Nuevo Estudiante
+                            </button>
                             <a href="${pageContext.request.contextPath}/admin/estudiantes/dashboard" 
                                class="btn btn-primary rounded-pill px-3 py-2 fw-semibold shadow-sm">
                                 <i class="bi bi-bar-chart-line-fill me-1"></i> Ver dashboard de estudiantes
@@ -121,7 +125,7 @@
                                             <div class="d-flex align-items-center gap-2">
                                                 <% if (est.getFotoPerfil() != null && !est.getFotoPerfil().trim().isEmpty()) { %>
                                                 <img src="${pageContext.request.contextPath}/estudiante/foto?id=<%= est.getId() %>"
-                                                     alt="Foto de <%= est.getNombreCompleto() %>"
+                                                     alt="Foto de <%= HtmlUtil.escape(est.getNombreCompleto()) %>"
                                                      class="rounded-circle object-fit-cover shadow-sm border border-2 border-primary"
                                                      style="width: 36px; height: 36px;">
                                                 <% } else { %>
@@ -274,7 +278,7 @@
                                 <div class="detail-value" id="modalEstudianteCiclo">—</div>
                             </div>
                             <div class="col-sm-6">
-                                <div class="detail-label">Celular o Celular</div>
+                                <div class="detail-label">Celular</div>
                                 <div class="detail-value" id="modalEstudianteTelefono">—</div>
                             </div>
                             <div class="col-sm-6">

@@ -76,7 +76,7 @@ public class PostulacionDAO {
 
     public List<Postulacion> listarPorEmpresa(int idEmpresa) {
         List<Postulacion> lista = new ArrayList<>();
-        String sql = BASE_SELECT + "WHERE o.id_empresa = ? AND p.ciclo_convocatoria = o.ciclo_convocatoria AND o.estado = 'ACTIVA' ORDER BY p.id_postulacion DESC";
+        String sql = BASE_SELECT + "WHERE o.id_empresa = ? AND p.ciclo_convocatoria = o.ciclo_convocatoria ORDER BY p.id_postulacion DESC";
 
         try (Connection conn = ConexionBD.getConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -231,12 +231,17 @@ public class PostulacionDAO {
         if (idPostulacion <= 0 || nuevoEstado == null) {
             return false;
         }
+        String estNorm = normalizarEstado(nuevoEstado);
+        Postulacion actual = obtenerPorId(idPostulacion);
+        if (actual == null || !com.propath.conexion.SeguridadUtil.esTransicionPostulacionValida(actual.getEstado(), estNorm)) {
+            return false;
+        }
 
         String sql = "UPDATE postulaciones SET estado = ? WHERE id_postulacion = ?";
         try (Connection conn = ConexionBD.getConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
-            ps.setString(1, normalizarEstado(nuevoEstado));
+            ps.setString(1, estNorm);
             ps.setInt(2, idPostulacion);
 
             return ps.executeUpdate() > 0;
@@ -250,12 +255,17 @@ public class PostulacionDAO {
         if (idPostulacion <= 0 || nuevoEstado == null) {
             return false;
         }
+        String estNorm = normalizarEstado(nuevoEstado);
+        Postulacion actual = obtenerPorId(idPostulacion);
+        if (actual == null || !com.propath.conexion.SeguridadUtil.esTransicionPostulacionValida(actual.getEstado(), estNorm)) {
+            return false;
+        }
 
         String sql = "UPDATE postulaciones SET estado = ?, motivo_rechazo = ? WHERE id_postulacion = ?";
         try (Connection conn = ConexionBD.getConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
-            ps.setString(1, normalizarEstado(nuevoEstado));
+            ps.setString(1, estNorm);
             ps.setString(2, comentario != null ? comentario.trim() : null);
             ps.setInt(3, idPostulacion);
 
