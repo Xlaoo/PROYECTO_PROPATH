@@ -190,11 +190,20 @@
                     <span>Mis Ofertas</span>
                     <span class="nav-badge-count"><%= misOfertas.size() %></span>
                 </button>
+                <%
+                    int postulantesPendientesBadge = 0;
+                    for (Postulacion pBadge : misPostulaciones) {
+                        String estP = pBadge.getEstado() != null ? pBadge.getEstado().trim().toUpperCase() : "";
+                        if ("POSTULADO".equals(estP) || "EN_REVISION".equals(estP)) {
+                            postulantesPendientesBadge++;
+                        }
+                    }
+                %>
                 <button type="button" class="nav-link-admin btn-nav-section <%= "postulantes".equals(activeTab) ? "active" : "" %>"
                         data-section="postulantes" onclick="cambiarSeccionEmpresa('postulantes')">
                     <i class="bi bi-people-fill"></i>
                     <span>Postulantes</span>
-                    <span class="nav-badge-count"><%= misPostulaciones.size() %></span>
+                    <span class="nav-badge-count"><%= postulantesPendientesBadge %></span>
                 </button>
                 <button type="button" class="nav-link-admin btn-nav-section <%= "entrevistas".equals(activeTab) ? "active" : "" %>"
                         data-section="entrevistas" onclick="cambiarSeccionEmpresa('entrevistas')">
