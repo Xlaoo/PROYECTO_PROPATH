@@ -205,11 +205,27 @@
                     <span>Ofertas Disponibles</span>
                     <span class="nav-badge-count"><%= ofertasDisponibles.size() %></span>
                 </button>
+                <%
+                    java.util.Set<Integer> postConEntRealizadaEst = new java.util.HashSet<>();
+                    for (Entrevista eBadge : misEntrevistas) {
+                        if (eBadge.getEstado() != null && "REALIZADA".equalsIgnoreCase(eBadge.getEstado().trim())) {
+                            postConEntRealizadaEst.add(eBadge.getIdPostulacion());
+                        }
+                    }
+                    int postulacionesEnCursoBadge = 0;
+                    for (Postulacion pBadge : misPostulaciones) {
+                        String estP = pBadge.getEstado() != null ? pBadge.getEstado().trim().toUpperCase() : "";
+                        if ("POSTULADO".equals(estP) || "EN_REVISION".equals(estP)
+                                || ("SELECCIONADO".equals(estP) && !postConEntRealizadaEst.contains(pBadge.getId()))) {
+                            postulacionesEnCursoBadge++;
+                        }
+                    }
+                %>
                 <button type="button" class="nav-link-admin btn-nav-section <%= "postulaciones".equals(activeTab) ? "active" : "" %>"
                         data-section="postulaciones" onclick="cambiarSeccionEstudiante('postulaciones')">
                     <i class="bi bi-send-check-fill"></i>
                     <span>Mis Postulaciones</span>
-                    <span class="nav-badge-count"><%= misPostulaciones.size() %></span>
+                    <span class="nav-badge-count"><%= postulacionesEnCursoBadge %></span>
                 </button>
                 <button type="button" class="nav-link-admin btn-nav-section <%= "entrevistas".equals(activeTab) ? "active" : "" %>"
                         data-section="entrevistas" onclick="cambiarSeccionEstudiante('entrevistas')">

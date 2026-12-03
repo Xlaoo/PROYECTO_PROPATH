@@ -150,9 +150,10 @@
                                                 Ciclo <%= est.getCiclo() %>
                                             </span>
                                         </td>
-                                        <td>
-                                            <span class="small text-secondary">
-                                                <i class="bi bi-telephone me-1"></i><%= (est.getTelefono() != null && !est.getTelefono().isEmpty()) ? est.getTelefono() : "—" %>
+                                        <td class="text-nowrap">
+                                            <span class="small text-secondary d-inline-flex align-items-center gap-1 text-nowrap">
+                                                <i class="bi bi-telephone"></i>
+                                                <span><%= (est.getTelefono() != null && !est.getTelefono().isEmpty()) ? est.getTelefono() : "—" %></span>
                                             </span>
                                         </td>
                                         <td class="text-center">
