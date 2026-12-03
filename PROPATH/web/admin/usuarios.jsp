@@ -148,10 +148,6 @@
                                                                 <i class="bi bi-people-fill"></i>
                                                                 <span>Listado de Cuentas de Usuario</span>
                                                             </h2>
-                                                            <div class="search-box-custom">
-                                                                <i class="bi bi-search search-icon"></i>
-                                                                
-                                                            </div>
                                                         </div>
 
                                                         <div class="table-responsive">
@@ -256,10 +252,10 @@
                                                                                             data-cv="<%= HtmlUtil.escape(est != null && est.getCv() != null ? est.getCv() : "") %>"
                                                                                             data-razonsocial="<%= HtmlUtil.escape(emp != null && emp.getRazonSocial() != null ? emp.getRazonSocial() : "") %>"
                                                                                             data-ruc="<%= HtmlUtil.escape(emp != null && emp.getRuc() != null ? emp.getRuc() : "") %>"
-                                                                                            data-representante="<%= HtmlUtil.escape(emp != null ? (emp.getRepresentanteNombre() + " " + emp.getRepresentanteApellidos()).trim() : (u.getNombre() + " " + (u.getApellidos() != null ? u.getApellidos() : "")).trim()) %>"
+                                                                                            data-representante="<%= HtmlUtil.escape(emp != null ? ((emp.getRepresentanteNombre() != null ? emp.getRepresentanteNombre() : "") + " " + (emp.getRepresentanteApellidos() != null ? emp.getRepresentanteApellidos() : "")).trim() : ((u.getNombre() != null ? u.getNombre() : "") + " " + (u.getApellidos() != null ? u.getApellidos() : "")).trim()) %>"
                                                                                             data-direccion="<%= HtmlUtil.escape(emp != null && emp.getDireccion() != null ? emp.getDireccion() : "") %>"
                                                                                             data-descripcion="<%= HtmlUtil.escape(emp != null && emp.getDescripcion() != null ? emp.getDescripcion() : "") %>"
-                                                                                            data-cargo="<%= HtmlUtil.escape(esAdmin ? (u.getId() == 60 ? "Administrador Principal del Sistema" : "Administrador del Sistema") : "") %>"
+                                                                                            data-cargo="<%= HtmlUtil.escape(esAdmin ? (u.esAdminPrincipal() ? "Administrador Principal del Sistema" : "Administrador del Sistema") : "") %>"
                                                                                             onclick="verDetallesUsuario(this)">
                                                                                             <i class="bi bi-eye"></i>
                                                                                         </button>
@@ -576,73 +572,76 @@
                                         </div>
 
                                         <script>
-                                            document.addEventListener('DOMContentLoaded', function () {
-                                                function verDetallesUsuario(btn) {
-                                                    const id = btn.getAttribute('data-id');
-                                                    const nombre = btn.getAttribute('data-nombre');
-                                                    const apellidos = btn.getAttribute('data-apellidos') || '—';
-                                                    const correo = btn.getAttribute('data-correo');
-                                                    const rol = btn.getAttribute('data-rol');
-                                                    const estado = btn.getAttribute('data-estado');
-                                                    const fecha = btn.getAttribute('data-fecharegistro') || 'Registrado';
+                                            function verDetallesUsuario(btn) {
+                                                if (!btn) return;
+                                                const id = btn.getAttribute('data-id') || '';
+                                                const nombre = btn.getAttribute('data-nombre') || '—';
+                                                const apellidos = btn.getAttribute('data-apellidos') || '—';
+                                                const correo = btn.getAttribute('data-correo') || '—';
+                                                const rol = (btn.getAttribute('data-rol') || '').trim().toUpperCase();
+                                                const estado = (btn.getAttribute('data-estado') || '').trim().toUpperCase();
+                                                const fecha = btn.getAttribute('data-fecharegistro') || 'Registrado';
 
-                                                    document.getElementById('detId').textContent = '#' + id;
-                                                    document.getElementById('detNombre').textContent = nombre;
-                                                    document.getElementById('detApellidos').textContent = apellidos;
-                                                    document.getElementById('detCorreo').textContent = correo;
-                                                    document.getElementById('detFechaRegistro').textContent = fecha;
+                                                document.getElementById('detId').textContent = '#' + id;
+                                                document.getElementById('detNombre').textContent = nombre;
+                                                document.getElementById('detApellidos').textContent = apellidos;
+                                                document.getElementById('detCorreo').textContent = correo;
+                                                document.getElementById('detFechaRegistro').textContent = fecha;
 
-                                                    const rolBadge = document.getElementById('detRolBadge');
-                                                    rolBadge.textContent = rol;
-                                                    if (rol === 'ADMIN') {
-                                                        rolBadge.className = 'badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-1 rounded-pill';
-                                                    } else if (rol === 'ESTUDIANTE') {
-                                                        rolBadge.className = 'badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill';
-                                                    } else {
-                                                        rolBadge.className = 'badge bg-info-subtle text-info border border-info-subtle px-3 py-1 rounded-pill';
-                                                    }
-
-                                                    const estadoBadge = document.getElementById('detEstadoBadge');
-                                                    estadoBadge.textContent = estado;
-                                                    estadoBadge.className = 'badge-status ' + (estado === 'ACTIVO' ? 'badge-activo' : 'badge-bloqueado');
-
-                                                    const secEst = document.getElementById('seccionEstudiante');
-                                                    const secEmp = document.getElementById('seccionEmpresa');
-                                                    const secAdm = document.getElementById('seccionAdmin');
-
-                                                    secEst.classList.add('d-none');
-                                                    secEmp.classList.add('d-none');
-                                                    secAdm.classList.add('d-none');
-
-                                                    if (rol === 'ESTUDIANTE') {
-                                                        secEst.classList.remove('d-none');
-                                                        document.getElementById('detUniversidad').textContent = btn.getAttribute('data-universidad') || 'No especificada';
-                                                        document.getElementById('detCarrera').textContent = btn.getAttribute('data-carrera') || 'No especificada';
-                                                        document.getElementById('detCiclo').textContent = btn.getAttribute('data-ciclo') ? ('Ciclo ' + btn.getAttribute('data-ciclo')) : 'No registrado';
-                                                        document.getElementById('detTelefonoEst').textContent = btn.getAttribute('data-telefono') || '—';
-                                                        document.getElementById('detCv').textContent = btn.getAttribute('data-cv') || 'No adjuntado';
-                                                    } else if (rol === 'EMPRESA') {
-                                                        secEmp.classList.remove('d-none');
-                                                        document.getElementById('detRazonSocial').textContent = btn.getAttribute('data-razonsocial') || 'No especificada';
-                                                        document.getElementById('detRuc').textContent = btn.getAttribute('data-ruc') || '—';
-                                                        document.getElementById('detRepresentante').textContent = btn.getAttribute('data-representante') || (nombre + ' ' + apellidos);
-                                                        document.getElementById('detTelefonoEmp').textContent = btn.getAttribute('data-telefono') || '—';
-                                                        document.getElementById('detDireccion').textContent = btn.getAttribute('data-direccion') || 'No registrada';
-                                                        document.getElementById('detDescripcion').textContent = btn.getAttribute('data-descripcion') || 'Sin descripción corporativa registrada';
-                                                    } else if (rol === 'ADMIN') {
-                                                        secAdm.classList.remove('d-none');
-                                                        document.getElementById('detCargoAdmin').textContent = btn.getAttribute('data-cargo') || (id === '60' ? 'Administrador Principal' : 'Administrador');
-                                                    }
-
-                                                    const modalEl = document.getElementById('modalDetallesUsuario');
-                                                    if (window.BootstrapModalCompat) {
-                                                        const inst = window.BootstrapModalCompat.getOrCreateInstance(modalEl);
-                                                        if (inst) inst.show();
-                                                    }
+                                                const rolBadge = document.getElementById('detRolBadge');
+                                                rolBadge.textContent = rol;
+                                                if (rol === 'ADMIN') {
+                                                    rolBadge.className = 'badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-1 rounded-pill';
+                                                } else if (rol === 'ESTUDIANTE') {
+                                                    rolBadge.className = 'badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill';
+                                                } else {
+                                                    rolBadge.className = 'badge bg-info-subtle text-info border border-info-subtle px-3 py-1 rounded-pill';
                                                 }
 
-                                                window.verDetallesUsuario = verDetallesUsuario;
-                                                window.abrirModalDetallesUsuario = verDetallesUsuario;
+                                                const estadoBadge = document.getElementById('detEstadoBadge');
+                                                estadoBadge.textContent = estado;
+                                                estadoBadge.className = 'badge-status ' + (estado === 'ACTIVO' ? 'badge-activo' : 'badge-bloqueado');
+
+                                                const secEst = document.getElementById('seccionEstudiante');
+                                                const secEmp = document.getElementById('seccionEmpresa');
+                                                const secAdm = document.getElementById('seccionAdmin');
+
+                                                secEst.classList.add('d-none');
+                                                secEmp.classList.add('d-none');
+                                                secAdm.classList.add('d-none');
+
+                                                if (rol === 'ESTUDIANTE') {
+                                                    secEst.classList.remove('d-none');
+                                                    document.getElementById('detUniversidad').textContent = btn.getAttribute('data-universidad') || 'No especificada';
+                                                    document.getElementById('detCarrera').textContent = btn.getAttribute('data-carrera') || 'No especificada';
+                                                    document.getElementById('detCiclo').textContent = btn.getAttribute('data-ciclo') ? ('Ciclo ' + btn.getAttribute('data-ciclo')) : 'No registrado';
+                                                    document.getElementById('detTelefonoEst').textContent = btn.getAttribute('data-telefono') || '—';
+                                                    document.getElementById('detCv').textContent = btn.getAttribute('data-cv') || 'No adjuntado';
+                                                } else if (rol === 'EMPRESA') {
+                                                    secEmp.classList.remove('d-none');
+                                                    document.getElementById('detRazonSocial').textContent = btn.getAttribute('data-razonsocial') || 'No especificada';
+                                                    document.getElementById('detRuc').textContent = btn.getAttribute('data-ruc') || '—';
+                                                    document.getElementById('detRepresentante').textContent = btn.getAttribute('data-representante') || (nombre + ' ' + apellidos).trim();
+                                                    document.getElementById('detTelefonoEmp').textContent = btn.getAttribute('data-telefono') || '—';
+                                                    document.getElementById('detDireccion').textContent = btn.getAttribute('data-direccion') || 'No registrada';
+                                                    document.getElementById('detDescripcion').textContent = btn.getAttribute('data-descripcion') || 'Sin descripción corporativa registrada';
+                                                } else if (rol === 'ADMIN') {
+                                                    secAdm.classList.remove('d-none');
+                                                    document.getElementById('detCargoAdmin').textContent = btn.getAttribute('data-cargo') || (id === '60' ? 'Administrador Principal del Sistema' : 'Administrador del Sistema');
+                                                }
+
+                                                const modalEl = document.getElementById('modalDetallesUsuario');
+                                                const ModalClass = window.BootstrapModalCompat || (window.bootstrap && window.bootstrap.Modal);
+                                                if (ModalClass && modalEl) {
+                                                    const inst = ModalClass.getOrCreateInstance(modalEl);
+                                                    if (inst) inst.show();
+                                                }
+                                            }
+
+                                            window.verDetallesUsuario = verDetallesUsuario;
+                                            window.abrirModalDetallesUsuario = verDetallesUsuario;
+
+                                            document.addEventListener('DOMContentLoaded', function () {
 
                                                 function eliminarUsuario(id, nombre) {
                                                     if (id === '60') {
@@ -809,8 +808,9 @@
                                                 window.eliminarUsuario = eliminarUsuario;
                                             });
                                         </script>
-                                        <script type="module"
-                                            src="${pageContext.request.contextPath}/js/script.js"></script>
+                                        <script src="${pageContext.request.contextPath}/js/bootstrap6-compat.js"></script>
+                                        <script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js"></script>
+                                        <script src="${pageContext.request.contextPath}/js/script.js"></script>
                                     </body>
 
                                     </html>

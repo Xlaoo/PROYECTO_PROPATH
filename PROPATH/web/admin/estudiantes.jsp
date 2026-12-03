@@ -173,7 +173,6 @@
                                         </td>
                                         <td class="text-center">
                                             <div class="action-btn-group justify-content-center">
-                                                <% if (esActivo) { %>
                                                 <button type="button" 
                                                         class="btn-action btn-action-view" 
                                                         title="Ver detalle"
@@ -198,7 +197,7 @@
     <circle cx="12" cy="12" r="3"/>
 </svg>
                                                 </button>
-
+                                                <% if (esActivo) { %>
                                                 <button type="button" 
                                                         class="btn-action btn-action-edit" 
                                                         title="Editar estudiante"
@@ -274,7 +273,7 @@
                                 <div class="detail-value" id="modalEstudianteCiclo">—</div>
                             </div>
                             <div class="col-sm-6">
-                                <div class="detail-label">Celular o Celular</div>
+                                <div class="detail-label">Celular</div>
                                 <div class="detail-value" id="modalEstudianteTelefono">—</div>
                             </div>
                             <div class="col-sm-6">
