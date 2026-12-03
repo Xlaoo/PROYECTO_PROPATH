@@ -117,4 +117,107 @@ public final class SeguridadUtil {
         String ip = request.getRemoteAddr().trim();
         return ip.length() > 45 ? ip.substring(0, 45) : ip;
     }
+
+    /**
+     * Valida DNI peruano: exactamente 8 dígitos numéricos (RNF-11).
+     */
+    public static boolean esDniValido(String dni) {
+        return dni != null && dni.trim().matches("^[0-9]{8}$");
+    }
+
+    /**
+     * Valida formato estándar de correo electrónico (RNF-11).
+     */
+    public static boolean esCorreoValido(String correo) {
+        return correo != null && correo.trim().matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+    }
+
+    /**
+     * Valida que las vacantes sean estrictamente mayores a cero (RN-08 / RNF-11).
+     */
+    public static boolean esVacantesValido(int vacantes) {
+        return vacantes > 0 && vacantes <= 500;
+    }
+
+    /**
+     * Valida la matriz de transiciones permitidas para estados de postulación (RN-17).
+     * Estados terminales: NO_SELECCIONADO y RETIRADO no pueden volver a etapas activas.
+     */
+    public static boolean esTransicionPostulacionValida(String estadoActual, String nuevoEstado) {
+        if (nuevoEstado == null || nuevoEstado.trim().isEmpty()) {
+            return false;
+        }
+        String next = nuevoEstado.trim().toUpperCase();
+        if (estadoActual == null || estadoActual.trim().isEmpty()) {
+            return "POSTULADO".equals(next) || "EN_REVISION".equals(next)
+                    || "SELECCIONADO".equals(next) || "NO_SELECCIONADO".equals(next)
+                    || "RETIRADO".equals(next);
+        }
+        String curr = estadoActual.trim().toUpperCase();
+        if (curr.equals(next)) {
+            return true;
+        }
+        switch (curr) {
+            case "POSTULADO":
+                return "EN_REVISION".equals(next) || "SELECCIONADO".equals(next)
+                        || "NO_SELECCIONADO".equals(next) || "RETIRADO".equals(next);
+            case "EN_REVISION":
+                return "SELECCIONADO".equals(next) || "NO_SELECCIONADO".equals(next)
+                        || "RETIRADO".equals(next);
+            case "SELECCIONADO":
+                return "NO_SELECCIONADO".equals(next) || "RETIRADO".equals(next);
+            case "NO_SELECCIONADO":
+            case "RETIRADO":
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Valida las transiciones permitidas para estados de ofertas de prácticas (RN-17).
+     */
+    public static boolean esTransicionOfertaValida(String estadoActual, String nuevoEstado) {
+        if (nuevoEstado == null || nuevoEstado.trim().isEmpty()) {
+            return false;
+        }
+        String next = nuevoEstado.trim().toUpperCase();
+        if (!("PENDIENTE".equals(next) || "ACTIVA".equals(next) || "RECHAZADA".equals(next)
+                || "CERRADA".equals(next) || "INACTIVA".equals(next))) {
+            return false;
+        }
+        if (estadoActual == null || estadoActual.trim().isEmpty()) {
+            return true;
+        }
+        String curr = estadoActual.trim().toUpperCase();
+        if (curr.equals(next)) {
+            return true;
+        }
+        switch (curr) {
+            case "PENDIENTE":
+                return "ACTIVA".equals(next) || "RECHAZADA".equals(next) || "INACTIVA".equals(next);
+            case "ACTIVA":
+                return "CERRADA".equals(next) || "INACTIVA".equals(next);
+            case "CERRADA":
+                return "ACTIVA".equals(next) || "INACTIVA".equals(next);
+            case "INACTIVA":
+                return "ACTIVA".equals(next);
+            case "RECHAZADA":
+                return "PENDIENTE".equals(next) || "ACTIVA".equals(next) || "INACTIVA".equals(next);
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Valida las transiciones permitidas para estados de empresa (RN-17).
+     */
+    public static boolean esTransicionEmpresaValida(String estadoActual, String nuevoEstado) {
+        if (nuevoEstado == null || nuevoEstado.trim().isEmpty()) {
+            return false;
+        }
+        String next = nuevoEstado.trim().toUpperCase();
+        return "PENDIENTE".equals(next) || "APROBADA".equals(next)
+                || "RECHAZADA".equals(next) || "SUSPENDIDA".equals(next);
+    }
 }

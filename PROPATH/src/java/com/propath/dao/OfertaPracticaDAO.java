@@ -288,6 +288,10 @@ public class OfertaPracticaDAO {
             return false;
         }
         String estNorm = nuevoEstado.trim().toUpperCase();
+        OfertaPractica actual = obtenerPorId(idOferta);
+        if (actual == null || !com.propath.conexion.SeguridadUtil.esTransicionOfertaValida(actual.getEstado(), estNorm)) {
+            return false;
+        }
         String sql = "UPDATE ofertas_practicas "
                 + "SET ciclo_convocatoria = IF(estado IN ('CERRADA', 'INACTIVA') AND ? = 'ACTIVA', ciclo_convocatoria + 1, ciclo_convocatoria), "
                 + "estado = ? WHERE id_oferta = ?";
@@ -303,9 +307,17 @@ public class OfertaPracticaDAO {
         }
     }
 
+    /**
+     * Elimina una oferta preservando trazabilidad histórica (RN-16):
+     * - Si tiene postulaciones o reportes asociados, aplica eliminación lógica (estado = 'INACTIVA').
+     * - Si es un borrador sin historial, permite eliminar el registro físicamente.
+     */
     public boolean eliminar(int idOferta) {
         if (idOferta <= 0) {
             return false;
+        }
+        if (contarPostulaciones(idOferta) > 0 || contarReportes(idOferta) > 0) {
+            return actualizarEstado(idOferta, "INACTIVA");
         }
 
         String sql = "DELETE FROM ofertas_practicas WHERE id_oferta = ?";
@@ -318,6 +330,22 @@ public class OfertaPracticaDAO {
             e.printStackTrace();
             return false;
         }
+    }
+
+    public int contarReportes(int idOferta) {
+        String sql = "SELECT COUNT(*) FROM reportes_ofertas WHERE id_oferta = ?";
+        try (Connection conn = ConexionBD.getConexion();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idOferta);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
     }
 
     public int contarPostulaciones(int idOferta) {
